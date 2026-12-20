@@ -1,0 +1,60 @@
+name: Update OFI Five-Dial HUD
+
+on:
+  schedule:
+    # 7 minutes past every 4H UTC candle close
+    - cron: "7 */4 * * *"
+  workflow_dispatch:
+    inputs:
+      liq_above:
+        description: "Optional manual short-liq cluster above spot (USD)"
+        required: false
+        type: string
+        default: ""
+      liq_below:
+        description: "Optional manual long-liq cluster below spot (USD)"
+        required: false
+        type: string
+        default: ""
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ofi-hud-update
+  cancel-in-progress: false
+
+jobs:
+  build-and-publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Run offline unit tests
+        run: python -m unittest discover -s tests -p "test_*.py" -v
+
+      - name: Fetch live data and build static HUD
+        env:
+          LIQ_ABOVE: ${{ inputs.liq_above || '' }}
+          LIQ_BELOW: ${{ inputs.liq_below || '' }}
+        run: |
+          python five_dial_btc.py --tf both --build-html --out-dir docs --source-mode "GH ACTIONS SNAPSHOT"
+
+      - name: Commit updated HUD artifacts
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/
+          if git diff --cached --quiet; then
+            echo "No changes to commit."
+          else
+            git commit -m "chore(hud): update OFI Five-Dial snapshot"
+            git push
+          fi
