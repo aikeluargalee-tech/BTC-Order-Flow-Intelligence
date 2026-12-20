@@ -141,7 +141,21 @@ def render_index_html(payload: dict[str, Any]) -> str:
   }}
   .btn:hover {{ background: var(--card-2); }}
   .btn.primary {{ border-color: rgba(56,189,248,.45); background: rgba(56,189,248,.12); color: #bae6fd; }}
+  .btn.ai {{ border-color: rgba(34,197,94,.45); background: rgba(34,197,94,.13); color: #bbf7d0; }}
   .btn:disabled {{ opacity: .55; cursor: wait; }}
+  .bottom-line {{
+    background: linear-gradient(135deg, rgba(18,24,33,1) 0%, rgba(20,30,43,1) 100%);
+    border: 1px solid #2b3f57; border-left: 4px solid var(--info); border-radius: 14px;
+    padding: 13px 14px; margin-top: 10px;
+  }}
+  .bottom-line.bull {{ border-left-color: var(--bull); }}
+  .bottom-line.bear {{ border-left-color: var(--bear); }}
+  .bottom-line.warn {{ border-left-color: var(--warn); }}
+  .bl-head {{ display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }}
+  .bl-label {{ font: 700 11px var(--mono); color: var(--muted); text-transform: uppercase; letter-spacing: .5px; }}
+  .bl-grid {{ display: grid; grid-template-columns: 1fr; gap: 7px; font-size: 12.8px; line-height: 1.45; color: #dbe4ee; }}
+  @media (min-width: 820px) {{ .bl-grid {{ grid-template-columns: repeat(3, 1fr); gap: 12px; }} }}
+  .bl-item strong {{ display: block; font: 700 10.5px var(--mono); color: var(--muted); text-transform: uppercase; letter-spacing: .35px; margin-bottom: 2px; }}
   .pill-soon {{
     font: 600 10px var(--mono); color: var(--muted); border: 1px dashed var(--border);
     padding: 4px 8px; border-radius: 999px; white-space: nowrap;
@@ -257,6 +271,7 @@ def render_index_html(payload: dict[str, Any]) -> str:
         <button id="tf-4h" class="active" data-tf="4h">4H</button>
         <button id="tf-1d" data-tf="1d">1D</button>
       </div>
+      <button id="btn-copy-ai" class="btn ai" title="Copy Pack #, timestamps, and full JSON for AI Q&A">⧉ Copy Data (AI)</button>
       <button id="btn-refresh" class="btn primary">↻ Live Refresh</button>
       <span class="pill-soon" title="Planned next layer inside this repo">OFA 1m Zoom-In · v1.1</span>
     </div>
@@ -268,6 +283,7 @@ def render_index_html(payload: dict[str, Any]) -> str:
     <div class="hero-top">
       <div>
         <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+          <span class="badge info" id="hero-pack">PACK #—</span>
           <span class="badge neutral" id="hero-conf">CONFIDENCE</span>
           <span class="badge info" id="hero-source">SOURCE</span>
           <span class="badge warn" id="hero-stale" style="display:none;">STALE</span>
@@ -283,6 +299,14 @@ def render_index_html(payload: dict[str, Any]) -> str:
     <div class="overrides" id="hero-overrides"></div>
     <div class="fresh-bar" id="hero-fresh"></div>
     <div class="status-line" id="refresh-status"></div>
+  </section>
+
+  <section class="bottom-line" id="bottom-line-card">
+    <div class="bl-head">
+      <span class="bl-label">Bottom-Line Summary</span>
+      <span class="badge neutral" id="bl-stance">—</span>
+    </div>
+    <div class="bl-grid" id="bl-grid"></div>
   </section>
 
   <section class="grid" id="dials-grid"></section>
@@ -514,11 +538,46 @@ def render_index_html(payload: dict[str, Any]) -> str:
       : gState === "POSITIVE_GEX" ? {{ q:"4. Is Net GEX pinning or accelerating price?", status:"PINNING", answer:`Positive Net GEX (${{fmtUsdM(gex.net_gex_usd_per_1pct)}} / 1%, model est.) — expect chop/mean reversion. ${{flipTxt}}.` }}
       : {{ q:"4. Is Net GEX pinning or accelerating price?", status:"ACCEL", answer:`Negative Net GEX (${{fmtUsdM(gex.net_gex_usd_per_1pct)}} / 1%, model est.) — expect faster follow-through/wicks. ${{flipTxt}}.` }};
 
+    // Deterministic Bottom-Line Summary (mirrors ofi/classifier.py)
+    const stanceMap = {{
+      INSUFFICIENT_DATA: ["CHECK DATA FIRST", "warn"],
+      HEALTHY_SPOT_RALLY: ["HOLD / BID SHALLOW DIPS", "bull"],
+      FRAGILE_PERP_PUMP: ["DO NOT CHASE — CAUTION", "warn"],
+      SPOT_BACKED_SQUEEZE: ["CONSTRUCTIVE — WAIT RETEST", "bull"],
+      PASSIVE_ABSORPTION: ["WATCH SUPPORT — COILED UP", "bull"],
+      QUIET_DISTRIBUTION: ["DEFENSIVE — TIGHTEN TARGETS", "bear"],
+      AGGRESSIVE_SHORT_PRESS: ["STAND ASIDE — DOWNTREND", "bear"],
+      LIQUIDATION_RESET: ["WAIT STABILIZATION", "info"],
+      MIXED_TRANSITIONAL: ["WAIT / NO EDGE YET", "neutral"],
+    }};
+    const [blStance, blTone] = stanceMap[regimeId] || ["WAIT / NO EDGE YET", regimeTone];
+    let blWhy, blWatch;
+    if (!pOk || !oOk || !fOk) {{
+      blWhy = `Core data missing (${{missingCore.join(", ")}}). Do not act on an incomplete read.`;
+      blWatch = "Wait for the missing feed(s) to recover on the next refresh.";
+    }} else {{
+      const ovNote = overrides.length ? ` ${{overrides[0].title}} is active.` : "";
+      blWhy = `Over 6 bars: price ${{fmtNum(spot.price_6bar_pct,2,true)}}% (${{pState.toLowerCase()}}), spot delta share ${{fmtNum(spot.delta_share_6bar_pct,2,true)}}% (${{cState.toLowerCase().replace(/_/g," ")}}), Coin-OI ${{fmtNum(oi.oi_6bar_chg_pct,2,true)}}% (${{oState.toLowerCase()}}), funding avg ${{fmtNum(funding.avg3_rate_pct_8h,4,true)}}% (${{fState.toLowerCase().replace(/_/g," ")}}).${{ovNote}}`;
+      blWatch = regimeId === "HEALTHY_SPOT_RALLY" ? "Watch for spot delta share dropping below 0% or OI surging above +3% with high funding."
+        : regimeId === "FRAGILE_PERP_PUMP" ? "Only trust upside if spot delta share turns decisively positive (>= +2%) while funding cools."
+        : regimeId === "PASSIVE_ABSORPTION" ? "Watch for price closing below support (invalidates absorption) or spot CVD flipping positive."
+        : regimeId === "QUIET_DISTRIBUTION" ? "Breakdown risk stays elevated until spot selling stops and high positive funding resets."
+        : regimeId === "AGGRESSIVE_SHORT_PRESS" ? "Wait for OI to stop rising / flush or for heavy selling to stall sideways before bidding."
+        : regimeId === "LIQUIDATION_RESET" ? "Wait for Coin-OI to stabilize and spot CVD to flatten or curl upward before scaling in."
+        : regimeId === "SPOT_BACKED_SQUEEZE" ? "Look for the first higher-low retest backed by continued positive spot delta share."
+        : "Watch for spot delta share (>= +2% or <= -2%) to align cleanly with price and Coin-OI.";
+    }}
+    let blExec = gOk && gState === "POSITIVE_GEX" ? "Positive GEX (est.) — expect range chop/pinning; avoid chasing wicks."
+      : gOk && gState === "NEGATIVE_GEX" ? "Negative GEX (est.) — expect faster moves & wider wicks; widen limit spacing."
+      : "Options GEX unavailable — tape-speed guidance withheld.";
+    if (lOk && liq.nearest_side) blExec += ` Nearest manual liq magnet: ${{liq.nearest_side}}.`;
+
     return {{
       regime_id: regimeId, regime_name: regimeName, regime_tone: regimeTone,
       operational_bias: bias, confidence, missing_core: missingCore, missing_optional: missingOpt,
       states: {{ price: pState, spot_cvd: cState, coin_oi: oState, funding: fState, net_gex: gState }},
-      overrides, sanity_check: [q1, q2, q3, q4]
+      overrides, sanity_check: [q1, q2, q3, q4],
+      bottom_line: {{ stance: blStance, tone: blTone, why: blWhy, execution: blExec, watch_next: blWatch }}
     }};
   }}
 
@@ -553,6 +612,68 @@ def render_index_html(payload: dict[str, Any]) -> str:
     );
   }}
 
+  function nextAutoUpdateMs(nowMs = Date.now()) {{
+    // Schedule: 7 */4 * * * (00:07, 04:07, 08:07, 12:07, 16:07, 20:07 UTC)
+    const d = new Date(nowMs);
+    const y = d.getUTCFullYear(), m = d.getUTCMonth(), day = d.getUTCDate();
+    for (const h of [0, 4, 8, 12, 16, 20, 24]) {{
+      const t = Date.UTC(y, m, day, h, 7, 0, 0);
+      if (t > nowMs) return t;
+    }}
+    return Date.UTC(y, m, day + 1, 0, 7, 0, 0);
+  }}
+
+  function fmtCountdown(msLeft) {{
+    const totalMin = Math.max(0, Math.ceil(msLeft / 60000));
+    const h = Math.floor(totalMin / 60);
+    const m = totalMin % 60;
+    return h > 0 ? `${{h}}h ${{String(m).padStart(2, "0")}}m` : `${{m}}m`;
+  }}
+
+  function updateNextAutoBar() {{
+    const el = $("next-update-txt");
+    if (!el) return;
+    const now = Date.now();
+    const nxt = nextAutoUpdateMs(now);
+    const f = fmtDual(nxt);
+    const uShort = f.utc.slice(11, 16) + " UTC";
+    const sShort = f.sgt.slice(11, 16) + " SGT (UTC+8)";
+    el.textContent = `${{uShort}} / ${{sShort}} (in ${{fmtCountdown(nxt - now)}})`;
+  }}
+
+  function getPackLabel() {{
+    const pn = state.meta && state.meta.pack_no ? `Pack #${{state.meta.pack_no}}` : "Pack #—";
+    return pn;
+  }}
+
+  function buildAiPacketText() {{
+    for (const tf of ["4h", "1d"]) {{
+      if (state.timeframes[tf]) applyLocalLiqAndClassify(state.timeframes[tf]);
+    }}
+    const packLabel = getPackLabel();
+    const gen = state.meta && state.meta.generated_at ? state.meta.generated_at : fmtDual(Date.now());
+    const saved = getSavedLiq();
+    const liqNote = (saved.above !== null || saved.below !== null)
+      ? `Manual Liq Levels Included (localStorage): Above=${{saved.above ?? "—"}}, Below=${{saved.below ?? "—"}}`
+      : "Manual Liq Levels: Not entered (MISSING)";
+
+    return [
+      `BTC Order Flow Intelligence (OFI) — ${{packLabel}}`,
+      `Snapshot Time: ${{gen.utc}} | ${{gen.sgt}}`,
+      `Source Mode: ${{sourceMode}} | Active View: ${{activeTf.toUpperCase()}} | ${{liqNote}}`,
+      ``,
+      `--- ANALYST INSTRUCTION (READ-ONLY · UNLEVERAGED BTC/USDT SPOT) ---`,
+      `Act as my independent BTC/USDT spot analyst using this Five-Dial snapshot for interactive Q&A.`,
+      `1. First verify freshness, completeness, and any MISSING feeds (never invent missing values).`,
+      `2. Give a plain-English bottom-line read contrasting 4H vs 1D (spot participation vs perp OI/funding vs estimated Net GEX).`,
+      `3. Surface the strongest contradiction or risk and explain what observable evidence would change your view.`,
+      `4. Separate observations, calculations, and hypotheses. Stay ready for follow-up questions.`,
+      `--- END INSTRUCTION ---`,
+      ``,
+      JSON.stringify(state, null, 2),
+    ].join("\\n");
+  }}
+
   function render() {{
     const tfObj = state.timeframes[activeTf];
     if (!tfObj) return;
@@ -568,6 +689,7 @@ def render_index_html(payload: dict[str, Any]) -> str:
     const liq = tfObj.dials.liq_cluster;
     const cls = tfObj.classification;
 
+    $("hero-pack").textContent = getPackLabel().toUpperCase();
     $("hero-regime").textContent = cls.regime_name;
     $("hero-regime").className = `hero-regime ${{cls.regime_tone === "bull" ? "pos" : cls.regime_tone === "bear" ? "neg" : ""}}`;
     $("hero-bias").textContent = cls.operational_bias;
@@ -604,7 +726,21 @@ def render_index_html(payload: dict[str, Any]) -> str:
 
     const barTxt = barCloseMs ? `${{spot.last_bar_close.utc}} | ${{spot.last_bar_close.sgt}}` : "MISSING";
     const runTxt = state.meta && state.meta.generated_at ? `${{state.meta.generated_at.utc}} | ${{state.meta.generated_at.sgt}}` : "MISSING";
-    $("hero-fresh").innerHTML = `<span><strong>Closed ${{activeTf.toUpperCase()}} Bar:</strong> ${{esc(barTxt)}}</span><span><strong>Built:</strong> ${{esc(runTxt)}}</span>`;
+    $("hero-fresh").innerHTML = `<span><strong>Closed ${{activeTf.toUpperCase()}} Bar:</strong> ${{esc(barTxt)}}</span><span><strong>Built:</strong> ${{esc(runTxt)}}</span><span><strong>Next Auto-Update:</strong> <span id="next-update-txt">—</span></span>`;
+    updateNextAutoBar();
+
+    // Bottom-Line Summary Card
+    const bl = cls.bottom_line;
+    const blCard = $("bottom-line-card");
+    blCard.className = `bottom-line ${{bl.tone}}`;
+    const blSt = $("bl-stance");
+    blSt.textContent = bl.stance;
+    blSt.className = `badge ${{bl.tone}}`;
+    $("bl-grid").innerHTML = `
+      <div class="bl-item"><strong>Why</strong>${{esc(bl.why)}}</div>
+      <div class="bl-item"><strong>Tape Speed / Execution</strong>${{esc(bl.execution)}}</div>
+      <div class="bl-item"><strong>What Changes This View</strong>${{esc(bl.watch_next)}}</div>
+    `;
 
     // Render 5 dials
     const cards = [];
@@ -734,18 +870,21 @@ def render_index_html(payload: dict[str, Any]) -> str:
     // Tap-to-copy summary
     const ovTxt = cls.overrides.length ? cls.overrides.map((o) => o.title).join("; ") : "None";
     const copyTxt = [
-      `BTC Order Flow Intelligence (OFI) · ${{activeTf.toUpperCase()}} Five-Dial Check`,
+      `BTC Order Flow Intelligence (OFI) · ${{getPackLabel()}} · ${{activeTf.toUpperCase()}} Five-Dial Check`,
+      `Built: ${{runTxt}}`,
       `Bar Close: ${{barTxt}}`,
       `Source: ${{sourceMode}} | Confidence: ${{cls.confidence}}`,
       `Price: ${{spot.status === "OK" ? "$"+fmtNum(spot.price_close,2)+" (1b "+fmtNum(spot.price_1bar_pct,2,true)+"% | 6b "+fmtNum(spot.price_6bar_pct,2,true)+"%)" : "MISSING"}}`,
       `Regime: ${{cls.regime_name}}`,
+      `Bottom Line: ${{bl.stance}} — ${{bl.why}}`,
+      `Execution: ${{bl.execution}}`,
+      `Watch Next: ${{bl.watch_next}}`,
       `Overrides: ${{ovTxt}}`,
       `1. Spot CVD (6b): ${{spot.status === "OK" ? fmtNum(spot.cvd_6bar_btc,1,true)+" BTC ("+fmtNum(spot.delta_share_6bar_pct,2,true)+"% share)" : "MISSING"}} | CB Prem FX-adj: ${{spot.coinbase_premium_fx_adj_pct !== null && spot.coinbase_premium_fx_adj_pct !== undefined ? fmtNum(spot.coinbase_premium_fx_adj_pct,3,true)+"%" : "MISSING"}}`,
       `2. Coin-OI (BTC): ${{oi.status === "OK" ? fmtNum(oi.oi_btc,0)+" BTC (1b "+fmtNum(oi.oi_1bar_chg_pct,2,true)+"% | 6b "+fmtNum(oi.oi_6bar_chg_pct,2,true)+"%)" : "MISSING"}}`,
       `3. Funding (8h): ${{fund.status === "OK" ? fmtNum(fund.latest_rate_pct_8h,4,true)+"% (3p avg "+fmtNum(fund.avg3_rate_pct_8h,4,true)+"%)" : "MISSING"}}`,
       `4. Net GEX (model est.): ${{gex.status === "OK" ? fmtUsdM(gex.net_gex_usd_per_1pct)+"/1% ("+gex.regime+")" : "MISSING"}}`,
       `5. Liq Cluster: ${{liq.status === "OK" ? "Above "+(liq.liq_above_usd ?? "—")+" | Below "+(liq.liq_below_usd ?? "—") : "MISSING"}}`,
-      `Bias: ${{cls.operational_bias}}`,
     ].join("\\n");
     $("copy-box").textContent = copyTxt;
   }}
@@ -946,6 +1085,34 @@ def render_index_html(payload: dict[str, Any]) -> str:
   $("tf-4h").addEventListener("click", () => {{ activeTf = "4h"; localStorage.setItem(LS_TF, "4h"); render(); }});
   $("tf-1d").addEventListener("click", () => {{ activeTf = "1d"; localStorage.setItem(LS_TF, "1d"); render(); }});
   $("btn-refresh").addEventListener("click", liveRefresh);
+  $("btn-copy-ai").addEventListener("click", async () => {{
+    const btn = $("btn-copy-ai");
+    const status = $("refresh-status");
+    const txt = buildAiPacketText();
+    const label = getPackLabel();
+    try {{
+      await navigator.clipboard.writeText(txt);
+      btn.textContent = `✓ Copied ${{label}}`;
+      status.textContent = `Copied ${{label}} (${{state.meta.generated_at.utc}} | ${{state.meta.generated_at.sgt}}) — paste into ChatGPT / AI for Q&A.`;
+      setTimeout(() => (btn.textContent = "⧉ Copy Data (AI)"), 2200);
+    }} catch (_) {{
+      const ta = document.createElement("textarea");
+      ta.value = txt;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      try {{
+        document.execCommand("copy");
+        btn.textContent = `✓ Copied ${{label}}`;
+        status.textContent = `Copied ${{label}} — paste into ChatGPT / AI for Q&A.`;
+      }} catch (__) {{
+        status.textContent = "Clipboard blocked — open Raw JSON link in Settings.";
+      }}
+      document.body.removeChild(ta);
+      setTimeout(() => (btn.textContent = "⧉ Copy Data (AI)"), 2200);
+    }}
+  }});
   $("btn-copy").addEventListener("click", async () => {{
     try {{
       await navigator.clipboard.writeText($("copy-box").textContent);
@@ -964,6 +1131,7 @@ def render_index_html(payload: dict[str, Any]) -> str:
   }});
 
   render();
+  setInterval(updateNextAutoBar, 30000);
 }})();
 </script>
 </body>

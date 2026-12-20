@@ -14,7 +14,9 @@ def _fmt_num(val: Any, fmt: str, fallback: str = "MISSING") -> str:
 def render_markdown_report(payload: dict[str, Any]) -> str:
     lines: list[str] = []
     meta = payload["meta"]
-    lines.append(f"# {meta['app_name']} — Layer 1: Five-Dial Fake Out Filter")
+    pack_no = meta.get("pack_no")
+    pack_label = f"Pack #{pack_no}" if pack_no is not None else "Pack #—"
+    lines.append(f"# {meta['app_name']} — {pack_label} (Layer 1: Five-Dial Fake Out Filter)")
     lines.append(
         f"**Run Time:** {meta['generated_at']['utc']}  |  {meta['generated_at']['sgt']}"
     )
@@ -47,6 +49,11 @@ def render_markdown_report(payload: dict[str, Any]) -> str:
             f"- **Active Regime:** **{cls['regime_name']}** · Confidence: `{cls['confidence']}`"
         )
         lines.append(f"- **Bias:** {cls['operational_bias']}")
+        bl = cls.get("bottom_line")
+        if bl:
+            lines.append(f"- **Bottom Line:** **{bl['stance']}** — {bl['why']}")
+            lines.append(f"- **Execution / Tape Speed:** {bl['execution']}")
+            lines.append(f"- **What Changes This View:** {bl['watch_next']}")
 
         if cls["overrides"]:
             lines.append("- **Active Overrides:** " + "; ".join(o["title"] for o in cls["overrides"]))

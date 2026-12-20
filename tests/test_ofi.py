@@ -205,6 +205,7 @@ class TestMatrixClassifier(unittest.TestCase):
                 "schema_version": "ofi-five-dial/1.0",
                 "rules_version": "five-dial-rules/1.0",
                 "source_mode": "UNIT TEST",
+                "pack_no": 42,
                 "generated_at": fmt_dual(1797674400000),
             },
             "timeframes": {
@@ -212,6 +213,8 @@ class TestMatrixClassifier(unittest.TestCase):
                 "1d": {"interval": "1d", "dials": {"spot_cvd": spot, "coin_oi": oi, "funding": fund, "net_gex": gex, "liq_cluster": liq}, "classification": cls},
             },
         }
+        self.assertIn("bottom_line", cls)
+        self.assertEqual(cls["bottom_line"]["stance"], "HOLD / BID SHALLOW DIPS")
         with tempfile.TemporaryDirectory() as tmp:
             paths = build_static_bundle(payload, Path(tmp))
             self.assertTrue(paths["index"].exists())
@@ -220,10 +223,14 @@ class TestMatrixClassifier(unittest.TestCase):
             self.assertTrue(paths["nojekyll"].exists())
             html_txt = paths["index"].read_text(encoding="utf-8")
             self.assertIn("BTC Order Flow Intelligence (OFI)", html_txt)
+            self.assertIn("Copy Data (AI)", html_txt)
+            self.assertIn("Bottom-Line Summary", html_txt)
+            self.assertIn("Next Auto-Update", html_txt)
             self.assertIn("DATA UNAVAILABLE", html_txt)
             self.assertIn("SGT (UTC+8)", html_txt)
             loaded = json.loads(paths["json"].read_text(encoding="utf-8"))
             self.assertEqual(loaded["meta"]["schema_version"], "ofi-five-dial/1.0")
+            self.assertEqual(loaded["meta"]["pack_no"], 42)
 
 
 if __name__ == "__main__":

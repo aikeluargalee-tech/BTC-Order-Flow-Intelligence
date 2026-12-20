@@ -331,6 +331,28 @@ def classify_snapshot(
     q3 = _build_q3_liq(l_ok, liq)
     q4 = _build_q4_gex(g_ok, g_state, gex)
 
+    bottom_line = _build_bottom_line(
+        regime_id=regime_id,
+        regime_tone=regime_tone,
+        p_ok=p_ok,
+        o_ok=o_ok,
+        f_ok=f_ok,
+        g_ok=g_ok,
+        l_ok=l_ok,
+        p_state=p_state,
+        c_state=c_state,
+        o_state=o_state,
+        f_state=f_state,
+        g_state=g_state,
+        missing_core=missing_core,
+        spot=spot,
+        oi=oi,
+        funding=funding,
+        gex=gex,
+        liq=liq,
+        overrides=overrides,
+    )
+
     return {
         "rules_version": RULES["version"],
         "regime_id": regime_id,
@@ -349,6 +371,93 @@ def classify_snapshot(
         },
         "overrides": overrides,
         "sanity_check": [q1, q2, q3, q4],
+        "bottom_line": bottom_line,
+    }
+
+
+def _build_bottom_line(
+    *,
+    regime_id: str,
+    regime_tone: str,
+    p_ok: bool,
+    o_ok: bool,
+    f_ok: bool,
+    g_ok: bool,
+    l_ok: bool,
+    p_state: str,
+    c_state: str,
+    o_state: str,
+    f_state: str,
+    g_state: str,
+    missing_core: list[str],
+    spot: dict[str, Any],
+    oi: dict[str, Any],
+    funding: dict[str, Any],
+    gex: dict[str, Any],
+    liq: dict[str, Any],
+    overrides: list[dict[str, str]],
+) -> dict[str, str]:
+    """Deterministic one-glance plain-English bottom-line summary."""
+    stance_map = {
+        "INSUFFICIENT_DATA": ("CHECK DATA FIRST", "warn"),
+        "HEALTHY_SPOT_RALLY": ("HOLD / BID SHALLOW DIPS", "bull"),
+        "FRAGILE_PERP_PUMP": ("DO NOT CHASE — CAUTION", "warn"),
+        "SPOT_BACKED_SQUEEZE": ("CONSTRUCTIVE — WAIT RETEST", "bull"),
+        "PASSIVE_ABSORPTION": ("WATCH SUPPORT — COILED UP", "bull"),
+        "QUIET_DISTRIBUTION": ("DEFENSIVE — TIGHTEN TARGETS", "bear"),
+        "AGGRESSIVE_SHORT_PRESS": ("STAND ASIDE — DOWNTREND", "bear"),
+        "LIQUIDATION_RESET": ("WAIT STABILIZATION", "info"),
+        "MIXED_TRANSITIONAL": ("WAIT / NO EDGE YET", "neutral"),
+    }
+    stance, tone = stance_map.get(regime_id, ("WAIT / NO EDGE YET", regime_tone))
+
+    if not p_ok or not o_ok or not f_ok:
+        why = f"Core data missing ({', '.join(missing_core)}). Do not act on an incomplete read."
+        watch = "Wait for the missing feed(s) to recover on the next refresh."
+    else:
+        p6 = spot.get("price_6bar_pct")
+        ds6 = spot.get("delta_share_6bar_pct")
+        oi6 = oi.get("oi_6bar_chg_pct")
+        f3 = funding.get("avg3_rate_pct_8h")
+        ov_note = f" {overrides[0]['title']} is active." if overrides else ""
+        why = (
+            f"Over 6 bars: price {p6:+.2f}% ({p_state.lower()}), spot delta share {ds6:+.2f}% "
+            f"({c_state.lower().replace('_', ' ')}), Coin-OI {oi6:+.2f}% ({o_state.lower()}), "
+            f"funding avg {f3:+.4f}% ({f_state.lower().replace('_', ' ')}).{ov_note}"
+        )
+        if regime_id == "HEALTHY_SPOT_RALLY":
+            watch = "Watch for spot delta share dropping below 0% or OI surging above +3% with high funding."
+        elif regime_id == "FRAGILE_PERP_PUMP":
+            watch = "Only trust upside if spot delta share turns decisively positive (>= +2%) while funding cools."
+        elif regime_id == "PASSIVE_ABSORPTION":
+            watch = "Watch for price closing below support (invalidates absorption) or spot CVD flipping positive."
+        elif regime_id == "QUIET_DISTRIBUTION":
+            watch = "Breakdown risk stays elevated until spot selling stops and high positive funding resets."
+        elif regime_id == "AGGRESSIVE_SHORT_PRESS":
+            watch = "Wait for OI to stop rising / flush or for heavy selling to stall sideways before bidding."
+        elif regime_id == "LIQUIDATION_RESET":
+            watch = "Wait for Coin-OI to stabilize and spot CVD to flatten or curl upward before scaling in."
+        elif regime_id == "SPOT_BACKED_SQUEEZE":
+            watch = "Look for the first higher-low retest backed by continued positive spot delta share."
+        else:
+            watch = "Watch for spot delta share (>= +2% or <= -2%) to align cleanly with price and Coin-OI."
+
+    if g_ok and g_state == "POSITIVE_GEX":
+        exec_note = "Positive GEX (est.) — expect range chop/pinning; avoid chasing wicks."
+    elif g_ok and g_state == "NEGATIVE_GEX":
+        exec_note = "Negative GEX (est.) — expect faster moves & wider wicks; widen limit spacing."
+    else:
+        exec_note = "Options GEX unavailable — tape-speed guidance withheld."
+
+    if l_ok and liq.get("nearest_side"):
+        exec_note += f" Nearest manual liq magnet: {liq['nearest_side']}."
+
+    return {
+        "stance": stance,
+        "tone": tone,
+        "why": why,
+        "execution": exec_note,
+        "watch_next": watch,
     }
 
 

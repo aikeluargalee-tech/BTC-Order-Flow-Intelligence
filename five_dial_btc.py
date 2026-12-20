@@ -36,12 +36,28 @@ def _parse_optional_float(val: str | float | None) -> float | None:
     return f if f > 0 else None
 
 
+def _next_pack_no(out_dir: Path, explicit: int | None) -> int:
+    if explicit is not None and explicit > 0:
+        return explicit
+    existing = out_dir / "five_dial_latest.json"
+    if existing.exists():
+        try:
+            prev = json.loads(existing.read_text(encoding="utf-8"))
+            prev_no = prev.get("meta", {}).get("pack_no")
+            if isinstance(prev_no, int) and prev_no >= 1:
+                return prev_no + 1
+        except Exception:
+            pass
+    return 1
+
+
 def collect_payload(
     timeframes: list[str],
     *,
     liq_above: float | None = None,
     liq_below: float | None = None,
     source_mode: str = "LOCAL BUILD",
+    pack_no: int = 1,
 ) -> dict[str, Any]:
     run_ms = now_utc_ms()
 
@@ -78,8 +94,10 @@ def collect_payload(
             "app_version": __version__,
             "schema_version": SCHEMA_VERSION,
             "rules_version": RULES_VERSION,
+            "pack_no": pack_no,
             "source_mode": source_mode,
             "generated_at": fmt_dual(run_ms),
+            "auto_update_cron_utc": "7 */4 * * *",
             "rules": RULES,
         },
         "timeframes": tf_results,
@@ -97,6 +115,12 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--liq-above", default=os.environ.get("LIQ_ABOVE"), help="Optional manual short-liq cluster price above spot")
     parser.add_argument("--liq-below", default=os.environ.get("LIQ_BELOW"), help="Optional manual long-liq cluster price below spot")
     parser.add_argument(
+        "--pack-no",
+        type=int,
+        default=None,
+        help="Explicit Pack # (default: auto-increment from existing docs/five_dial_latest.json)",
+    )
+    parser.add_argument(
         "--source-mode",
         default="GH ACTIONS SNAPSHOT" if os.environ.get("GITHUB_ACTIONS") == "true" else "LOCAL BUILD",
         help="Attribution label shown in dashboard header",
@@ -106,12 +130,14 @@ def main(argv: list[str] | None = None) -> int:
     tfs = ["4h", "1d"] if args.tf == "both" else [args.tf]
     liq_above = _parse_optional_float(args.liq_above)
     liq_below = _parse_optional_float(args.liq_below)
+    pack_no = _next_pack_no(Path(args.out_dir), args.pack_no)
 
     payload = collect_payload(
         tfs,
         liq_above=liq_above,
         liq_below=liq_below,
         source_mode=args.source_mode,
+        pack_no=pack_no,
     )
 
     print(render_markdown_report(payload))
