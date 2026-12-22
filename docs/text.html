@@ -25,55 +25,55 @@
   <a href="./index.html">← Visual HUD</a>
   <a href="./five_dial_latest.json">Raw JSON</a>
 </div>
-<pre># BTC Order Flow Intelligence (OFI) — Pack #10 (Layer 1: Five-Dial Fake Out Filter)
-**Run Time:** 2026-12-22 11:16 UTC  |  2026-12-22 19:16 SGT (UTC+8)
+<pre># BTC Order Flow Intelligence (OFI) — Pack #11 (Layer 1: Five-Dial Fake Out Filter)
+**Run Time:** 2026-12-22 19:03 UTC  |  2026-12-23 03:03 SGT (UTC+8)
 **Source Mode:** GH ACTIONS SNAPSHOT  |  **Rules:** `five-dial-rules/1.0`
 
 ## Timeframe: 4H
-- **Last Closed Candle:** 2026-12-22 08:00 UTC | 2026-12-22 16:00 SGT (UTC+8)
-- **BTC/USDT Close:** `$44,956.43` (1-bar `-1.96%` | 6-bar `-2.22%`)
+- **Last Closed Candle:** 2026-12-22 16:00 UTC | 2026-12-23 00:00 SGT (UTC+8)
+- **BTC/USDT Close:** `$45,562.22` (1-bar `+0.63%` | 6-bar `+0.83%`)
 - **Active Regime:** **Mixed / Transitional** · Confidence: `MEDIUM`
 - **Bias:** Dials conflict or lack textbook alignment — sit on your hands and wait for a clearer setup.
-- **Bottom Line:** **WAIT / NO EDGE YET** — Over 6 bars: price -2.22% (falling), spot delta share -9.56% (heavy selling), Coin-OI -0.86% (modest), funding avg -0.0002% (neutral).
+- **Bottom Line:** **WAIT / NO EDGE YET** — Over 6 bars: price +0.83% (rising), spot delta share -6.02% (heavy selling), Coin-OI -1.76% (falling), funding avg +0.0020% (neutral).
 - **Execution / Tape Speed:** Negative GEX (est.) — expect faster moves &amp; wider wicks; widen limit spacing.
 - **What Changes This View:** Watch for spot delta share (&gt;= +2% or &lt;= -2%) to align cleanly with price and Coin-OI.
 
 | Dial | Value | State | Source |
 | :--- | :--- | :--- | :--- |
-| 1. Spot CVD (6-bar) | `-2,244.10 BTC` (`-9.56%` share) · CB Prem (FX-adj): `+0.042%` (raw `-0.077%`, USDT/USD `0.9988`) | `HEAVY_SELLING` / `ALIGNED` | data-api.binance.vision |
-| 2. Coin-OI (BTC) | `31,724.45 BTC` (1-bar `+0.80%` · 6-bar `-0.86%`) | `MODEST` | okx (BTC-USDT-SWAP, 4H) |
-| 3. Funding (8h) | Latest `+0.0011%` · 3p avg `-0.0002%` · next `+0.0049%` | `NEUTRAL` | okx (BTC-USDT-SWAP) |
-| 4. Net GEX (model est.) | `-$35.29M` / 1% · Flip ≈ `$48,540` (`+6.62%`) | `NEGATIVE_GEX` | deribit.com/api/v2 (BTC options) |
+| 1. Spot CVD (6-bar) | `-1,344.16 BTC` (`-6.02%` share) · CB Prem (FX-adj): `+0.008%` (raw `-0.110%`, USDT/USD `0.9988`) | `HEAVY_SELLING` / `BEARISH_DIVERGENCE` | data-api.binance.vision |
+| 2. Coin-OI (BTC) | `31,364.07 BTC` (1-bar `-1.45%` · 6-bar `-1.76%`) | `FALLING` | okx (BTC-USDT-SWAP, 4H) |
+| 3. Funding (8h) | Latest `+0.0065%` · 3p avg `+0.0020%` · next `+0.0062%` | `NEUTRAL` | okx (BTC-USDT-SWAP) |
+| 4. Net GEX (model est.) | `-$41.24M` / 1% · Flip ≈ `$48,005` (`+6.22%`) | `NEGATIVE_GEX` | deribit.com/api/v2 (BTC options) |
 | 5. Liq Cluster | `MISSING` (manual heatmap input not provided) | `MISSING` | manual |
 
 **Pre-Order 4-Question Sanity Check:**
-- 1. Is Spot confirming or fighting this candle? **[NEUTRAL]** 6-bar Price: FALLING | Spot delta share: -9.56% (HEAVY_SELLING).
-- 2. Has leverage expanded or reset? **[NEUTRAL]** Coin-OI -0.86% (MODEST) · Funding avg -0.0002% (NEUTRAL).
+- 1. Is Spot confirming or fighting this candle? **[CAUTION]** Fighting / lagging — price rose while 6-bar Spot delta share is -6.02%. Do not chase.
+- 2. Has leverage expanded or reset? **[YES]** Resetting — Coin-OI -1.76% (6-bar), 3-period avg funding +0.0020%.
 - 3. Where is the nearest liquidation magnet? **[MISSING]** Not provided (no free API). Enter Liq Above / Below from a heatmap to stage limit orders.
-- 4. Is Net GEX pinning or accelerating price? **[ACCEL]** Negative Net GEX (-$35.29M / 1% move, model est.) — expect faster follow-through/wicks. Gamma Flip ≈ $48,540 (+6.62%).
+- 4. Is Net GEX pinning or accelerating price? **[ACCEL]** Negative Net GEX (-$41.24M / 1% move, model est.) — expect faster follow-through/wicks. Gamma Flip ≈ $48,005 (+6.22%).
 
 ## Timeframe: 1D
 - **Last Closed Candle:** 2026-12-22 00:00 UTC | 2026-12-22 08:00 SGT (UTC+8)
 - **BTC/USDT Close:** `$45,047.52` (1-bar `-3.00%` | 6-bar `+1.67%`)
 - **Active Regime:** **Healthy Spot Rally** · Confidence: `MEDIUM`
 - **Bias:** Real spot demand leading without excess crowding; hold exposure or bid shallow pullbacks.
-- **Bottom Line:** **HOLD / BID SHALLOW DIPS** — Over 6 bars: price +1.67% (rising), spot delta share +3.23% (rising), Coin-OI -0.91% (modest), funding avg -0.0002% (neutral).
+- **Bottom Line:** **HOLD / BID SHALLOW DIPS** — Over 6 bars: price +1.67% (rising), spot delta share +3.23% (rising), Coin-OI -2.03% (falling), funding avg +0.0020% (neutral).
 - **Execution / Tape Speed:** Negative GEX (est.) — expect faster moves &amp; wider wicks; widen limit spacing.
 - **What Changes This View:** Watch for spot delta share dropping below 0% or OI surging above +3% with high funding.
 
 | Dial | Value | State | Source |
 | :--- | :--- | :--- | :--- |
-| 1. Spot CVD (6-bar) | `+4,649.33 BTC` (`+3.23%` share) · CB Prem (FX-adj): `+0.043%` (raw `-0.077%`, USDT/USD `0.9988`) | `RISING` / `ALIGNED` | data-api.binance.vision |
-| 2. Coin-OI (BTC) | `31,721.13 BTC` (1-bar `+1.43%` · 6-bar `-0.91%`) | `MODEST` | okx (BTC-USDT-SWAP, 1Dutc) |
-| 3. Funding (8h) | Latest `+0.0011%` · 3p avg `-0.0002%` · next `+0.0049%` | `NEUTRAL` | okx (BTC-USDT-SWAP) |
-| 4. Net GEX (model est.) | `-$35.29M` / 1% · Flip ≈ `$48,540` (`+6.62%`) | `NEGATIVE_GEX` | deribit.com/api/v2 (BTC options) |
+| 1. Spot CVD (6-bar) | `+4,649.33 BTC` (`+3.23%` share) · CB Prem (FX-adj): `+0.008%` (raw `-0.110%`, USDT/USD `0.9988`) | `RISING` / `ALIGNED` | data-api.binance.vision |
+| 2. Coin-OI (BTC) | `31,364.07 BTC` (1-bar `+0.28%` · 6-bar `-2.03%`) | `FALLING` | okx (BTC-USDT-SWAP, 1Dutc) |
+| 3. Funding (8h) | Latest `+0.0065%` · 3p avg `+0.0020%` · next `+0.0062%` | `NEUTRAL` | okx (BTC-USDT-SWAP) |
+| 4. Net GEX (model est.) | `-$41.24M` / 1% · Flip ≈ `$48,005` (`+6.22%`) | `NEGATIVE_GEX` | deribit.com/api/v2 (BTC options) |
 | 5. Liq Cluster | `MISSING` (manual heatmap input not provided) | `MISSING` | manual |
 
 **Pre-Order 4-Question Sanity Check:**
 - 1. Is Spot confirming or fighting this candle? **[YES]** Confirming — 6-bar Spot delta share is +3.23% alongside rising price.
-- 2. Has leverage expanded or reset? **[NEUTRAL]** Coin-OI -0.91% (MODEST) · Funding avg -0.0002% (NEUTRAL).
+- 2. Has leverage expanded or reset? **[YES]** Resetting — Coin-OI -2.03% (6-bar), 3-period avg funding +0.0020%.
 - 3. Where is the nearest liquidation magnet? **[MISSING]** Not provided (no free API). Enter Liq Above / Below from a heatmap to stage limit orders.
-- 4. Is Net GEX pinning or accelerating price? **[ACCEL]** Negative Net GEX (-$35.29M / 1% move, model est.) — expect faster follow-through/wicks. Gamma Flip ≈ $48,540 (+6.62%).
+- 4. Is Net GEX pinning or accelerating price? **[ACCEL]** Negative Net GEX (-$41.24M / 1% move, model est.) — expect faster follow-through/wicks. Gamma Flip ≈ $48,005 (+6.22%).
 </pre>
 </body>
 </html>
