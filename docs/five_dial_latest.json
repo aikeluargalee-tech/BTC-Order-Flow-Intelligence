@@ -1,20 +1,20 @@
 {
   "meta": {
     "app_name": "BTC Order Flow Intelligence (OFI)",
-    "app_version": "1.0.0",
+    "app_version": "1.0.1",
     "schema_version": "ofi-five-dial/1.0",
-    "rules_version": "five-dial-rules/1.0",
-    "pack_no": 34,
+    "rules_version": "five-dial-rules/1.1",
+    "pack_no": 35,
     "source_mode": "GH ACTIONS SNAPSHOT",
     "generated_at": {
-      "utc_ms": 1798609983262,
-      "iso_utc": "2026-12-30T05:53:03Z",
-      "utc": "2026-12-30 05:53 UTC",
-      "sgt": "2026-12-30 13:53 SGT (UTC+8)"
+      "utc_ms": 1798633471941,
+      "iso_utc": "2026-12-30T12:24:31Z",
+      "utc": "2026-12-30 12:24 UTC",
+      "sgt": "2026-12-30 20:24 SGT (UTC+8)"
     },
     "auto_update_cron_utc": "7 */4 * * *",
     "rules": {
-      "version": "five-dial-rules/1.0",
+      "version": "five-dial-rules/1.1",
       "price_up_pct": 0.8,
       "price_down_pct": -0.8,
       "price_plunge_pct": -4.0,
@@ -27,7 +27,8 @@
       "oi_collapsing_pct": -5.0,
       "funding_high_pos_pct_8h": 0.025,
       "funding_neg_pct_8h": -0.005,
-      "funding_deep_neg_pct_8h": -0.02
+      "funding_deep_neg_pct_8h": -0.02,
+      "vol_exhaustion_pct": -15.0
     }
   },
   "timeframes": {
@@ -40,116 +41,119 @@
           "interval": "4h",
           "closed_bars_used": 29,
           "last_bar_open": {
-            "utc_ms": 1798588800000,
-            "iso_utc": "2026-12-30T00:00:00Z",
-            "utc": "2026-12-30 00:00 UTC",
-            "sgt": "2026-12-30 08:00 SGT (UTC+8)"
+            "utc_ms": 1798617600000,
+            "iso_utc": "2026-12-30T08:00:00Z",
+            "utc": "2026-12-30 08:00 UTC",
+            "sgt": "2026-12-30 16:00 SGT (UTC+8)"
           },
           "last_bar_close": {
-            "utc_ms": 1798603200000,
-            "iso_utc": "2026-12-30T04:00:00Z",
-            "utc": "2026-12-30 04:00 UTC",
-            "sgt": "2026-12-30 12:00 SGT (UTC+8)"
+            "utc_ms": 1798632000000,
+            "iso_utc": "2026-12-30T12:00:00Z",
+            "utc": "2026-12-30 12:00 UTC",
+            "sgt": "2026-12-30 20:00 SGT (UTC+8)"
           },
-          "price_open": 48074.97,
-          "price_high": 48451.93,
-          "price_low": 47864.64,
-          "price_close": 47896.45,
-          "price_1bar_pct": -0.371,
-          "price_6bar_pct": -2.54,
+          "price_open": 48623.2,
+          "price_high": 48995.0,
+          "price_low": 48536.65,
+          "price_close": 48673.83,
+          "price_1bar_pct": 0.104,
+          "price_6bar_pct": 0.801,
           "range_12_high": 49299.99,
-          "range_12_low": 47676.34,
-          "last_bar_vol_btc": 2816.45,
-          "last_bar_delta_btc": 160.07,
-          "last_bar_delta_usdt": 7734490.1,
-          "last_bar_delta_share_pct": 5.68,
-          "cvd_6bar_btc": -794.34,
-          "cvd_6bar_usdt": -38327665.77,
-          "buy_share_6bar_pct": 47.75,
-          "delta_share_6bar_pct": -4.5,
-          "divergence_6bar": "ALIGNED",
-          "coinbase_btc_usd": 48558.98,
-          "usdt_usd_fx": 0.99898,
-          "coinbase_premium_raw_pct": -0.0997,
-          "coinbase_premium_raw_usd": -48.48,
-          "coinbase_premium_fx_adj_pct": 0.0023,
-          "coinbase_premium_fx_adj_usd": 1.1,
-          "coinbase_btc_usdt_equiv": 48608.56,
-          "coinbase_ref_binance_usd": 48607.46,
+          "range_12_low": 47703.3,
+          "last_bar_vol_btc": 2397.88,
+          "last_bar_delta_btc": -29.17,
+          "last_bar_delta_usdt": -1410755.84,
+          "last_bar_delta_share_pct": -1.22,
+          "vol_6bar_btc": 18993.38,
+          "vol_prev6_btc": 19543.71,
+          "vol_6bar_chg_pct": -2.82,
+          "cvd_6bar_btc": -190.26,
+          "cvd_6bar_usdt": -9126690.23,
+          "buy_share_6bar_pct": 49.5,
+          "delta_share_6bar_pct": -1.0,
+          "divergence_6bar": "BEARISH_DIVERGENCE",
+          "coinbase_btc_usd": 48655.26,
+          "usdt_usd_fx": 0.99902,
+          "coinbase_premium_raw_pct": -0.1026,
+          "coinbase_premium_raw_usd": -49.99,
+          "coinbase_premium_fx_adj_pct": -0.0046,
+          "coinbase_premium_fx_adj_usd": -2.26,
+          "coinbase_btc_usdt_equiv": 48702.99,
+          "coinbase_ref_binance_usd": 48705.25,
           "coinbase_ref_basis": "live_ticker",
           "coinbase_note": "Live Coinbase quote vs live Binance BTCUSDT spot ticker.",
           "sparkline": [
             {
-              "end_ms": 1798444800000,
-              "delta_btc": -384.25,
-              "cum_delta_btc": -384.25,
-              "close": 48008.42
-            },
-            {
-              "end_ms": 1798459200000,
-              "delta_btc": 164.75,
-              "cum_delta_btc": -219.49,
-              "close": 48152.4
-            },
-            {
               "end_ms": 1798473600000,
               "delta_btc": 20.92,
-              "cum_delta_btc": -198.57,
+              "cum_delta_btc": 20.92,
               "close": 48553.92
             },
             {
               "end_ms": 1798488000000,
               "delta_btc": 38.98,
-              "cum_delta_btc": -159.59,
+              "cum_delta_btc": 59.9,
               "close": 48593.23
             },
             {
               "end_ms": 1798502400000,
               "delta_btc": 465.54,
-              "cum_delta_btc": 305.95,
+              "cum_delta_btc": 525.44,
               "close": 49024.35
             },
             {
               "end_ms": 1798516800000,
               "delta_btc": 342.71,
-              "cum_delta_btc": 648.66,
+              "cum_delta_btc": 868.15,
               "close": 49144.53
             },
             {
               "end_ms": 1798531200000,
               "delta_btc": -251.58,
-              "cum_delta_btc": 397.07,
+              "cum_delta_btc": 616.57,
               "close": 48513.47
             },
             {
               "end_ms": 1798545600000,
               "delta_btc": -213.82,
-              "cum_delta_btc": 183.26,
+              "cum_delta_btc": 402.75,
               "close": 48287.06
             },
             {
               "end_ms": 1798560000000,
               "delta_btc": -175.47,
-              "cum_delta_btc": 7.78,
+              "cum_delta_btc": 227.28,
               "close": 48276.84
             },
             {
               "end_ms": 1798574400000,
               "delta_btc": -131.08,
-              "cum_delta_btc": -123.29,
+              "cum_delta_btc": 96.2,
               "close": 47849.36
             },
             {
               "end_ms": 1798588800000,
               "delta_btc": -182.45,
-              "cum_delta_btc": -305.74,
+              "cum_delta_btc": -86.25,
               "close": 48074.98
             },
             {
               "end_ms": 1798603200000,
               "delta_btc": 160.07,
-              "cum_delta_btc": -145.68,
+              "cum_delta_btc": 73.82,
               "close": 47896.45
+            },
+            {
+              "end_ms": 1798617600000,
+              "delta_btc": 167.85,
+              "cum_delta_btc": 241.67,
+              "close": 48623.19
+            },
+            {
+              "end_ms": 1798632000000,
+              "delta_btc": -29.17,
+              "cum_delta_btc": 212.5,
+              "close": 48673.83
             }
           ]
         },
@@ -160,37 +164,29 @@
           "unit": "BTC",
           "samples_used": 24,
           "last_timestamp": {
-            "utc_ms": 1798603200000,
-            "iso_utc": "2026-12-30T04:00:00Z",
-            "utc": "2026-12-30 04:00 UTC",
-            "sgt": "2026-12-30 12:00 SGT (UTC+8)"
+            "utc_ms": 1798632000000,
+            "iso_utc": "2026-12-30T12:00:00Z",
+            "utc": "2026-12-30 12:00 UTC",
+            "sgt": "2026-12-30 20:00 SGT (UTC+8)"
           },
           "prev_timestamp": {
-            "utc_ms": 1798588800000,
-            "iso_utc": "2026-12-30T00:00:00Z",
-            "utc": "2026-12-30 00:00 UTC",
-            "sgt": "2026-12-30 08:00 SGT (UTC+8)"
+            "utc_ms": 1798617600000,
+            "iso_utc": "2026-12-30T08:00:00Z",
+            "utc": "2026-12-30 08:00 UTC",
+            "sgt": "2026-12-30 16:00 SGT (UTC+8)"
           },
           "base6_timestamp": {
-            "utc_ms": 1798516800000,
-            "iso_utc": "2026-12-29T04:00:00Z",
-            "utc": "2026-12-29 04:00 UTC",
-            "sgt": "2026-12-29 12:00 SGT (UTC+8)"
+            "utc_ms": 1798545600000,
+            "iso_utc": "2026-12-29T12:00:00Z",
+            "utc": "2026-12-29 12:00 UTC",
+            "sgt": "2026-12-29 20:00 SGT (UTC+8)"
           },
-          "oi_btc": 33153.64,
-          "oi_1bar_chg_pct": -1.199,
-          "oi_6bar_chg_pct": -0.285,
-          "oi_1bar_chg_btc": -402.26,
-          "oi_6bar_chg_btc": -94.66,
+          "oi_btc": 33427.99,
+          "oi_1bar_chg_pct": 0.057,
+          "oi_6bar_chg_pct": -1.665,
+          "oi_1bar_chg_btc": 19.12,
+          "oi_6bar_chg_btc": -565.9,
           "sparkline": [
-            {
-              "ts_ms": 1798444800000,
-              "oi_btc": 34778.05
-            },
-            {
-              "ts_ms": 1798459200000,
-              "oi_btc": 34564.11
-            },
             {
               "ts_ms": 1798473600000,
               "oi_btc": 34154.27
@@ -229,7 +225,15 @@
             },
             {
               "ts_ms": 1798603200000,
-              "oi_btc": 33153.64
+              "oi_btc": 33360.0
+            },
+            {
+              "ts_ms": 1798617600000,
+              "oi_btc": 33408.86
+            },
+            {
+              "ts_ms": 1798632000000,
+              "oi_btc": 33427.99
             }
           ]
         },
@@ -237,27 +241,23 @@
           "status": "OK",
           "source": "okx (BTC-USDT-SWAP)",
           "last_settled_time": {
-            "utc_ms": 1798588800000,
-            "iso_utc": "2026-12-30T00:00:00Z",
-            "utc": "2026-12-30 00:00 UTC",
-            "sgt": "2026-12-30 08:00 SGT (UTC+8)"
-          },
-          "latest_rate_pct_8h": 0.00613,
-          "avg3_rate_pct_8h": 0.00432,
-          "annualized_avg3_pct": 4.73,
-          "predicted_next_pct_8h": 0.00583,
-          "next_funding_time": {
             "utc_ms": 1798617600000,
             "iso_utc": "2026-12-30T08:00:00Z",
             "utc": "2026-12-30 08:00 UTC",
             "sgt": "2026-12-30 16:00 SGT (UTC+8)"
           },
+          "latest_rate_pct_8h": 0.00322,
+          "avg3_rate_pct_8h": 0.00498,
+          "annualized_avg3_pct": 5.45,
+          "predicted_next_pct_8h": 0.00183,
+          "next_funding_time": {
+            "utc_ms": 1798646400000,
+            "iso_utc": "2026-12-30T16:00:00Z",
+            "utc": "2026-12-30 16:00 UTC",
+            "sgt": "2026-12-31 00:00 SGT (UTC+8)"
+          },
           "crowding_state": "NEUTRAL",
           "history": [
-            {
-              "ts_ms": 1798358400000,
-              "rate_pct_8h": 0.00349
-            },
             {
               "ts_ms": 1798387200000,
               "rate_pct_8h": -0.00299
@@ -289,58 +289,62 @@
             {
               "ts_ms": 1798588800000,
               "rate_pct_8h": 0.00613
+            },
+            {
+              "ts_ms": 1798617600000,
+              "rate_pct_8h": 0.00322
             }
           ]
         },
         "net_gex": {
           "model_tag": "ESTIMATED_MODEL",
           "dealer_assumption": "standard (long calls +, short puts -)",
-          "index_price_usd": 48557.86,
-          "net_gex_usd_per_1pct": 8777297.89,
-          "call_gex_usd_per_1pct": 97997496.63,
-          "put_gex_usd_per_1pct": -89220198.74,
+          "index_price_usd": 48658.13,
+          "net_gex_usd_per_1pct": 12615680.7,
+          "call_gex_usd_per_1pct": 97176691.27,
+          "put_gex_usd_per_1pct": -84561010.57,
           "regime": "POSITIVE_GEX",
-          "gamma_flip_strike": 48285.33,
-          "gamma_flip_dist_pct": -0.561,
-          "total_options_oi_btc": 326000.5,
-          "contracts_used": 794,
-          "contracts_skipped_zero_oi": 122,
+          "gamma_flip_strike": 48005.0,
+          "gamma_flip_dist_pct": -1.342,
+          "total_options_oi_btc": 323089.9,
+          "contracts_used": 770,
+          "contracts_skipped_zero_oi": 142,
           "contracts_skipped_invalid": 0,
           "top_positive_strikes": [
             {
               "strike": 52000.0,
-              "gex_usd_per_1pct": 6844266.83
-            },
-            {
-              "strike": 60000.0,
-              "gex_usd_per_1pct": 4769441.13
+              "gex_usd_per_1pct": 6959516.04
             },
             {
               "strike": 50000.0,
-              "gex_usd_per_1pct": 4127432.25
+              "gex_usd_per_1pct": 5009774.63
+            },
+            {
+              "strike": 60000.0,
+              "gex_usd_per_1pct": 4857053.25
             }
           ],
           "top_negative_strikes": [
             {
               "strike": 46000.0,
-              "gex_usd_per_1pct": -7479818.52
+              "gex_usd_per_1pct": -7046835.01
             },
             {
               "strike": 40000.0,
-              "gex_usd_per_1pct": -5405368.5
+              "gex_usd_per_1pct": -5365803.54
             },
             {
               "strike": 42000.0,
-              "gex_usd_per_1pct": -4826035.34
+              "gex_usd_per_1pct": -4716903.65
             }
           ],
           "status": "OK",
           "source": "deribit.com/api/v2 (BTC options)",
           "observed_at": {
-            "utc_ms": 1798609983262,
-            "iso_utc": "2026-12-30T05:53:03Z",
-            "utc": "2026-12-30 05:53 UTC",
-            "sgt": "2026-12-30 13:53 SGT (UTC+8)"
+            "utc_ms": 1798633471941,
+            "iso_utc": "2026-12-30T12:24:31Z",
+            "utc": "2026-12-30 12:24 UTC",
+            "sgt": "2026-12-30 20:24 SGT (UTC+8)"
           }
         },
         "liq_cluster": {
@@ -355,20 +359,20 @@
         }
       },
       "classification": {
-        "rules_version": "five-dial-rules/1.0",
-        "regime_id": "MIXED_TRANSITIONAL",
-        "regime_name": "Mixed / Transitional",
-        "regime_tone": "neutral",
-        "operational_bias": "Dials conflict or lack textbook alignment \u2014 sit on your hands and wait for a clearer setup.",
+        "rules_version": "five-dial-rules/1.1",
+        "regime_id": "SHORT_COVERING_TRAP",
+        "regime_name": "Short-Covering Trap (Bull Trap Risk)",
+        "regime_tone": "warn",
+        "operational_bias": "Forced short-covering without confirming spot demand; vulnerable to reversal once covering ends.",
         "confidence": "MEDIUM",
         "missing_core": [],
         "missing_optional": [
           "Liq Cluster"
         ],
         "states": {
-          "price": "FALLING",
-          "spot_cvd": "HEAVY_SELLING",
-          "coin_oi": "MODEST",
+          "price": "RISING",
+          "spot_cvd": "FLAT",
+          "coin_oi": "FALLING",
           "funding": "NEUTRAL",
           "net_gex": "POSITIVE_GEX"
         },
@@ -379,16 +383,23 @@
             "detail": "Estimated Positive Net GEX favors pinning/chop near high-gamma strikes until expiry or Gamma Flip breaks."
           }
         ],
+        "trap_flags": [
+          {
+            "id": "BULL_TRAP_SHORT_COVERING",
+            "title": "Bull Trap Risk (Short Covering)",
+            "detail": "Price rose while Coin-OI fell and spot CVD stayed flat/negative. Forced buyers can start a rally; willing spot buyers must sustain it."
+          }
+        ],
         "sanity_check": [
           {
             "q": "1. Is Spot confirming or fighting this candle?",
-            "status": "NEUTRAL",
-            "answer": "6-bar Price: FALLING | Spot delta share: -4.50% (HEAVY_SELLING)."
+            "status": "CAUTION",
+            "answer": "Fighting / lagging \u2014 price rose while 6-bar Spot delta share is -1.00%. Do not chase."
           },
           {
             "q": "2. Has leverage expanded or reset?",
-            "status": "NEUTRAL",
-            "answer": "Coin-OI -0.28% (MODEST) \u00b7 Funding avg +0.0043% (NEUTRAL)."
+            "status": "YES",
+            "answer": "Resetting \u2014 Coin-OI -1.67% (6-bar), 3-period avg funding +0.0050%."
           },
           {
             "q": "3. Where is the nearest liquidation magnet?",
@@ -398,15 +409,15 @@
           {
             "q": "4. Is Net GEX pinning or accelerating price?",
             "status": "PINNING",
-            "answer": "Positive Net GEX (+$8.78M / 1% move, model est.) \u2014 expect chop/mean reversion. Gamma Flip \u2248 $48,285 (-0.56%)."
+            "answer": "Positive Net GEX (+$12.62M / 1% move, model est.) \u2014 expect chop/mean reversion. Gamma Flip \u2248 $48,005 (-1.34%)."
           }
         ],
         "bottom_line": {
-          "stance": "WAIT / NO EDGE YET",
-          "tone": "neutral",
-          "why": "Over 6 bars: price -2.54% (falling), spot delta share -4.50% (heavy selling), Coin-OI -0.28% (modest), funding avg +0.0043% (neutral). Override 4 \u2014 GEX Governs Timing is active.",
+          "stance": "TRAP WARNING \u2014 DO NOT CHASE",
+          "tone": "warn",
+          "why": "Over 6 bars: price +0.80% (rising), spot delta share -1.00% (flat, spot vol -2.8% vs prior 6b), Coin-OI -1.67% (falling), funding avg +0.0050% (neutral). Override 4 \u2014 GEX Governs Timing is active. Flags: Bull Trap Risk (Short Covering).",
           "execution": "Positive GEX (est.) \u2014 expect range chop/pinning; avoid chasing wicks.",
-          "watch_next": "Watch for spot delta share (>= +2% or <= -2%) to align cleanly with price and Coin-OI."
+          "watch_next": "Wait for spot delta share to turn >= +2%, volume to rebuild, and Coin-OI to stabilize before chasing."
         }
       }
     },
@@ -442,19 +453,22 @@
           "last_bar_delta_btc": -611.69,
           "last_bar_delta_usdt": -29216215.24,
           "last_bar_delta_share_pct": -3.28,
+          "vol_6bar_btc": 122835.01,
+          "vol_prev6_btc": 135946.0,
+          "vol_6bar_chg_pct": -9.64,
           "cvd_6bar_btc": 255.83,
           "cvd_6bar_usdt": 13716366.59,
           "buy_share_6bar_pct": 50.1,
           "delta_share_6bar_pct": 0.21,
           "divergence_6bar": "ALIGNED",
-          "coinbase_btc_usd": 48558.98,
-          "usdt_usd_fx": 0.99898,
-          "coinbase_premium_raw_pct": -0.0997,
-          "coinbase_premium_raw_usd": -48.48,
-          "coinbase_premium_fx_adj_pct": 0.0023,
-          "coinbase_premium_fx_adj_usd": 1.1,
-          "coinbase_btc_usdt_equiv": 48608.56,
-          "coinbase_ref_binance_usd": 48607.46,
+          "coinbase_btc_usd": 48655.26,
+          "usdt_usd_fx": 0.99902,
+          "coinbase_premium_raw_pct": -0.1026,
+          "coinbase_premium_raw_usd": -49.98,
+          "coinbase_premium_fx_adj_pct": -0.0046,
+          "coinbase_premium_fx_adj_usd": -2.25,
+          "coinbase_btc_usdt_equiv": 48702.99,
+          "coinbase_ref_binance_usd": 48705.24,
           "coinbase_ref_basis": "live_ticker",
           "coinbase_note": "Live Coinbase quote vs live Binance BTCUSDT spot ticker.",
           "sparkline": [
@@ -556,11 +570,11 @@
             "utc": "2026-12-24 00:00 UTC",
             "sgt": "2026-12-24 08:00 SGT (UTC+8)"
           },
-          "oi_btc": 33164.18,
-          "oi_1bar_chg_pct": -2.353,
-          "oi_6bar_chg_pct": -0.61,
-          "oi_1bar_chg_btc": -799.18,
-          "oi_6bar_chg_btc": -203.59,
+          "oi_btc": 33428.7,
+          "oi_1bar_chg_pct": -1.574,
+          "oi_6bar_chg_pct": 0.183,
+          "oi_1bar_chg_btc": -534.66,
+          "oi_6bar_chg_btc": 60.93,
           "sparkline": [
             {
               "ts_ms": 1797638400000,
@@ -608,7 +622,7 @@
             },
             {
               "ts_ms": 1798588800000,
-              "oi_btc": 33164.18
+              "oi_btc": 33428.7
             }
           ]
         },
@@ -616,27 +630,23 @@
           "status": "OK",
           "source": "okx (BTC-USDT-SWAP)",
           "last_settled_time": {
-            "utc_ms": 1798588800000,
-            "iso_utc": "2026-12-30T00:00:00Z",
-            "utc": "2026-12-30 00:00 UTC",
-            "sgt": "2026-12-30 08:00 SGT (UTC+8)"
-          },
-          "latest_rate_pct_8h": 0.00613,
-          "avg3_rate_pct_8h": 0.00432,
-          "annualized_avg3_pct": 4.73,
-          "predicted_next_pct_8h": 0.00583,
-          "next_funding_time": {
             "utc_ms": 1798617600000,
             "iso_utc": "2026-12-30T08:00:00Z",
             "utc": "2026-12-30 08:00 UTC",
             "sgt": "2026-12-30 16:00 SGT (UTC+8)"
           },
+          "latest_rate_pct_8h": 0.00322,
+          "avg3_rate_pct_8h": 0.00498,
+          "annualized_avg3_pct": 5.45,
+          "predicted_next_pct_8h": 0.00183,
+          "next_funding_time": {
+            "utc_ms": 1798646400000,
+            "iso_utc": "2026-12-30T16:00:00Z",
+            "utc": "2026-12-30 16:00 UTC",
+            "sgt": "2026-12-31 00:00 SGT (UTC+8)"
+          },
           "crowding_state": "NEUTRAL",
           "history": [
-            {
-              "ts_ms": 1798358400000,
-              "rate_pct_8h": 0.00349
-            },
             {
               "ts_ms": 1798387200000,
               "rate_pct_8h": -0.00299
@@ -668,58 +678,62 @@
             {
               "ts_ms": 1798588800000,
               "rate_pct_8h": 0.00613
+            },
+            {
+              "ts_ms": 1798617600000,
+              "rate_pct_8h": 0.00322
             }
           ]
         },
         "net_gex": {
           "model_tag": "ESTIMATED_MODEL",
           "dealer_assumption": "standard (long calls +, short puts -)",
-          "index_price_usd": 48557.86,
-          "net_gex_usd_per_1pct": 8777297.89,
-          "call_gex_usd_per_1pct": 97997496.63,
-          "put_gex_usd_per_1pct": -89220198.74,
+          "index_price_usd": 48658.13,
+          "net_gex_usd_per_1pct": 12615680.7,
+          "call_gex_usd_per_1pct": 97176691.27,
+          "put_gex_usd_per_1pct": -84561010.57,
           "regime": "POSITIVE_GEX",
-          "gamma_flip_strike": 48285.33,
-          "gamma_flip_dist_pct": -0.561,
-          "total_options_oi_btc": 326000.5,
-          "contracts_used": 794,
-          "contracts_skipped_zero_oi": 122,
+          "gamma_flip_strike": 48005.0,
+          "gamma_flip_dist_pct": -1.342,
+          "total_options_oi_btc": 323089.9,
+          "contracts_used": 770,
+          "contracts_skipped_zero_oi": 142,
           "contracts_skipped_invalid": 0,
           "top_positive_strikes": [
             {
               "strike": 52000.0,
-              "gex_usd_per_1pct": 6844266.83
-            },
-            {
-              "strike": 60000.0,
-              "gex_usd_per_1pct": 4769441.13
+              "gex_usd_per_1pct": 6959516.04
             },
             {
               "strike": 50000.0,
-              "gex_usd_per_1pct": 4127432.25
+              "gex_usd_per_1pct": 5009774.63
+            },
+            {
+              "strike": 60000.0,
+              "gex_usd_per_1pct": 4857053.25
             }
           ],
           "top_negative_strikes": [
             {
               "strike": 46000.0,
-              "gex_usd_per_1pct": -7479818.52
+              "gex_usd_per_1pct": -7046835.01
             },
             {
               "strike": 40000.0,
-              "gex_usd_per_1pct": -5405368.5
+              "gex_usd_per_1pct": -5365803.54
             },
             {
               "strike": 42000.0,
-              "gex_usd_per_1pct": -4826035.34
+              "gex_usd_per_1pct": -4716903.65
             }
           ],
           "status": "OK",
           "source": "deribit.com/api/v2 (BTC options)",
           "observed_at": {
-            "utc_ms": 1798609983262,
-            "iso_utc": "2026-12-30T05:53:03Z",
-            "utc": "2026-12-30 05:53 UTC",
-            "sgt": "2026-12-30 13:53 SGT (UTC+8)"
+            "utc_ms": 1798633471941,
+            "iso_utc": "2026-12-30T12:24:31Z",
+            "utc": "2026-12-30 12:24 UTC",
+            "sgt": "2026-12-30 20:24 SGT (UTC+8)"
           }
         },
         "liq_cluster": {
@@ -734,7 +748,7 @@
         }
       },
       "classification": {
-        "rules_version": "five-dial-rules/1.0",
+        "rules_version": "five-dial-rules/1.1",
         "regime_id": "MIXED_TRANSITIONAL",
         "regime_name": "Mixed / Transitional",
         "regime_tone": "neutral",
@@ -758,6 +772,7 @@
             "detail": "Estimated Positive Net GEX favors pinning/chop near high-gamma strikes until expiry or Gamma Flip breaks."
           }
         ],
+        "trap_flags": [],
         "sanity_check": [
           {
             "q": "1. Is Spot confirming or fighting this candle?",
@@ -767,7 +782,7 @@
           {
             "q": "2. Has leverage expanded or reset?",
             "status": "NEUTRAL",
-            "answer": "Coin-OI -0.61% (MODEST) \u00b7 Funding avg +0.0043% (NEUTRAL)."
+            "answer": "Coin-OI +0.18% (MODEST) \u00b7 Funding avg +0.0050% (NEUTRAL)."
           },
           {
             "q": "3. Where is the nearest liquidation magnet?",
@@ -777,13 +792,13 @@
           {
             "q": "4. Is Net GEX pinning or accelerating price?",
             "status": "PINNING",
-            "answer": "Positive Net GEX (+$8.78M / 1% move, model est.) \u2014 expect chop/mean reversion. Gamma Flip \u2248 $48,285 (-0.56%)."
+            "answer": "Positive Net GEX (+$12.62M / 1% move, model est.) \u2014 expect chop/mean reversion. Gamma Flip \u2248 $48,005 (-1.34%)."
           }
         ],
         "bottom_line": {
           "stance": "WAIT / NO EDGE YET",
           "tone": "neutral",
-          "why": "Over 6 bars: price +2.14% (rising), spot delta share +0.21% (flat), Coin-OI -0.61% (modest), funding avg +0.0043% (neutral). Override 4 \u2014 GEX Governs Timing is active.",
+          "why": "Over 6 bars: price +2.14% (rising), spot delta share +0.21% (flat, spot vol -9.6% vs prior 6b), Coin-OI +0.18% (modest), funding avg +0.0050% (neutral). Override 4 \u2014 GEX Governs Timing is active.",
           "execution": "Positive GEX (est.) \u2014 expect range chop/pinning; avoid chasing wicks.",
           "watch_next": "Watch for spot delta share (>= +2% or <= -2%) to align cleanly with price and Coin-OI."
         }
