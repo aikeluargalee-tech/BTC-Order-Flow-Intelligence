@@ -125,6 +125,13 @@ def compute_spot_dial(
     cvd_6_btc = sum(b["delta_btc"] for b in win6)
     cvd_6_usdt = sum(b["delta_usdt"] for b in win6)
     vol_6_btc = sum(b["vol_btc"] for b in win6)
+    prev6 = candles[-12:-6] if len(candles) >= 12 else []
+    vol_prev6_btc = sum(b["vol_btc"] for b in prev6) if prev6 else None
+    vol_6bar_chg_pct = (
+        (vol_6_btc / vol_prev6_btc - 1.0) * 100.0
+        if (vol_prev6_btc is not None and vol_prev6_btc > 0)
+        else None
+    )
     buy_6_btc = sum(b["taker_buy_btc"] for b in win6)
     buy_share_6_pct = (buy_6_btc / vol_6_btc * 100.0) if vol_6_btc > 0 else None
     delta_share_6_pct = (cvd_6_btc / vol_6_btc * 100.0) if vol_6_btc > 0 else None
@@ -198,6 +205,9 @@ def compute_spot_dial(
         "last_bar_delta_btc": round(last["delta_btc"], 2),
         "last_bar_delta_usdt": round(last["delta_usdt"], 2),
         "last_bar_delta_share_pct": round(delta_share_1_pct, 2) if delta_share_1_pct is not None else None,
+        "vol_6bar_btc": round(vol_6_btc, 2),
+        "vol_prev6_btc": round(vol_prev6_btc, 2) if vol_prev6_btc is not None else None,
+        "vol_6bar_chg_pct": round(vol_6bar_chg_pct, 2) if vol_6bar_chg_pct is not None else None,
         "cvd_6bar_btc": round(cvd_6_btc, 2),
         "cvd_6bar_usdt": round(cvd_6_usdt, 2),
         "buy_share_6bar_pct": round(buy_share_6_pct, 2) if buy_share_6_pct is not None else None,

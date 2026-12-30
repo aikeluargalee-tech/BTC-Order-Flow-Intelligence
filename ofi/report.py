@@ -57,6 +57,8 @@ def render_markdown_report(payload: dict[str, Any]) -> str:
 
         if cls["overrides"]:
             lines.append("- **Active Overrides:** " + "; ".join(o["title"] for o in cls["overrides"]))
+        if cls.get("trap_flags"):
+            lines.append("- **Trap / Exhaustion Flags:** " + "; ".join(t["title"] for t in cls["trap_flags"]))
         lines.append("")
         lines.append("| Dial | Value | State | Source |")
         lines.append("| :--- | :--- | :--- | :--- |")

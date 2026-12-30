@@ -8,7 +8,7 @@ from __future__ import annotations
 from typing import Any
 
 RULES: dict[str, Any] = {
-    "version": "five-dial-rules/1.0",
+    "version": "five-dial-rules/1.1",
     "price_up_pct": 0.8,
     "price_down_pct": -0.8,
     "price_plunge_pct": -4.0,
@@ -22,6 +22,7 @@ RULES: dict[str, Any] = {
     "funding_high_pos_pct_8h": 0.025,
     "funding_neg_pct_8h": -0.005,
     "funding_deep_neg_pct_8h": -0.02,
+    "vol_exhaustion_pct": -15.0,
 }
 
 MATRIX_ROWS: list[dict[str, str]] = [
@@ -93,6 +94,26 @@ MATRIX_ROWS: list[dict[str, str]] = [
         "oi_funding": "OI collapsing · Funding deep -",
         "gex_liq": "Neg GEX · Liq cluster swept",
         "read": "Excess leverage scrubbed clean into forced selling; watch for stabilization before staging bids.",
+        "tone": "info",
+    },
+    {
+        "id": "SHORT_COVERING_TRAP",
+        "name": "Short-Covering Trap (Bull Trap Risk)",
+        "price": "Rising",
+        "spot_cvd": "Flat / Down",
+        "oi_funding": "OI falling · Any funding",
+        "gex_liq": "Any GEX · Retest pending",
+        "read": "Forced short-covering without confirming spot demand; vulnerable to reversal once covering ends.",
+        "tone": "warn",
+    },
+    {
+        "id": "BEAR_TRAP_WATCH",
+        "name": "Bear Trap Watch",
+        "price": "Falling",
+        "spot_cvd": "Rising",
+        "oi_funding": "OI falling · Any funding",
+        "gex_liq": "Any GEX · Watch support hold",
+        "read": "Leveraged flush while spot buyers quietly accumulate; avoid panic-selling and watch for base.",
         "tone": "info",
     },
 ]
@@ -224,6 +245,13 @@ def classify_snapshot(
             and (o_state in ("SURGING", "RISING") or f_state == "HIGH_POSITIVE")
         ):
             regime_id = "FRAGILE_PERP_PUMP"
+        # 2b. Short-Covering Trap (Bull Trap Risk: Price up, OI down, Spot flat/down)
+        elif (
+            p_state == "RISING"
+            and c_state in ("FLAT", "SELLING", "HEAVY_SELLING")
+            and o_state in ("FALLING", "COLLAPSING")
+        ):
+            regime_id = "SHORT_COVERING_TRAP"
         # 3. Spot-Backed Squeeze
         elif (
             p_state == "RISING"
@@ -264,6 +292,13 @@ def classify_snapshot(
             and f_state in ("NEGATIVE", "DEEP_NEGATIVE")
         ):
             regime_id = "AGGRESSIVE_SHORT_PRESS"
+        # 8. Bear Trap Watch (Price down, OI down, Spot buying)
+        elif (
+            p_state in ("FALLING", "PLUNGING")
+            and c_state == "RISING"
+            and o_state in ("FALLING", "COLLAPSING")
+        ):
+            regime_id = "BEAR_TRAP_WATCH"
 
         if regime_id in MATRIX_BY_ID:
             row = MATRIX_BY_ID[regime_id]
@@ -325,6 +360,34 @@ def classify_snapshot(
             }
         )
 
+    # Explicit Trap & Exhaustion Flags (independent of primary Matrix row)
+    trap_flags: list[dict[str, str]] = []
+    if p_ok and o_ok and p_state == "RISING" and o_state in ("FALLING", "COLLAPSING") and c_state in ("FLAT", "SELLING", "HEAVY_SELLING"):
+        trap_flags.append(
+            {
+                "id": "BULL_TRAP_SHORT_COVERING",
+                "title": "Bull Trap Risk (Short Covering)",
+                "detail": "Price rose while Coin-OI fell and spot CVD stayed flat/negative. Forced buyers can start a rally; willing spot buyers must sustain it.",
+            }
+        )
+    if p_ok and o_ok and p_state in ("FALLING", "PLUNGING") and o_state in ("FALLING", "COLLAPSING") and c_state == "RISING":
+        trap_flags.append(
+            {
+                "id": "BEAR_TRAP_RISK",
+                "title": "Bear Trap Watch (Spot Buying Into Flush)",
+                "detail": "Price fell while Coin-OI dropped and spot CVD turned positive. Watch for sellers exhausting before panicking out.",
+            }
+        )
+    vol_chg_6 = spot.get("vol_6bar_chg_pct") if p_ok else None
+    if p_ok and p_state == "RISING" and vol_chg_6 is not None and vol_chg_6 <= RULES["vol_exhaustion_pct"]:
+        trap_flags.append(
+            {
+                "id": "VOLUME_EXHAUSTION_UP",
+                "title": f"Volume Exhaustion ({vol_chg_6:+.1f}%)",
+                "detail": f"Price rose over 6 bars while spot volume dropped {vol_chg_6:+.1f}% vs. the prior 6 bars.",
+            }
+        )
+
     # 4-Question Pre-Order Sanity Check
     q1 = _build_q1_spot(p_ok, p_state, c_state, spot)
     q2 = _build_q2_leverage(o_ok, f_ok, o_state, f_state, oi, funding)
@@ -351,6 +414,7 @@ def classify_snapshot(
         gex=gex,
         liq=liq,
         overrides=overrides,
+        trap_flags=trap_flags,
     )
 
     return {
@@ -370,6 +434,7 @@ def classify_snapshot(
             "net_gex": g_state,
         },
         "overrides": overrides,
+        "trap_flags": trap_flags,
         "sanity_check": [q1, q2, q3, q4],
         "bottom_line": bottom_line,
     }
@@ -396,12 +461,15 @@ def _build_bottom_line(
     gex: dict[str, Any],
     liq: dict[str, Any],
     overrides: list[dict[str, str]],
+    trap_flags: list[dict[str, str]],
 ) -> dict[str, str]:
     """Deterministic one-glance plain-English bottom-line summary."""
     stance_map = {
         "INSUFFICIENT_DATA": ("CHECK DATA FIRST", "warn"),
         "HEALTHY_SPOT_RALLY": ("HOLD / BID SHALLOW DIPS", "bull"),
         "FRAGILE_PERP_PUMP": ("DO NOT CHASE — CAUTION", "warn"),
+        "SHORT_COVERING_TRAP": ("TRAP WARNING — DO NOT CHASE", "warn"),
+        "BEAR_TRAP_WATCH": ("BEAR TRAP WATCH — SPOT BUYING", "info"),
         "SPOT_BACKED_SQUEEZE": ("CONSTRUCTIVE — WAIT RETEST", "bull"),
         "PASSIVE_ABSORPTION": ("WATCH SUPPORT — COILED UP", "bull"),
         "QUIET_DISTRIBUTION": ("DEFENSIVE — TIGHTEN TARGETS", "bear"),
@@ -419,16 +487,23 @@ def _build_bottom_line(
         ds6 = spot.get("delta_share_6bar_pct")
         oi6 = oi.get("oi_6bar_chg_pct")
         f3 = funding.get("avg3_rate_pct_8h")
+        vol6_chg = spot.get("vol_6bar_chg_pct")
+        vol_note = f", spot vol {vol6_chg:+.1f}% vs prior 6b" if vol6_chg is not None else ""
         ov_note = f" {overrides[0]['title']} is active." if overrides else ""
+        trap_note = f" Flags: {'; '.join(t['title'] for t in trap_flags)}." if trap_flags else ""
         why = (
             f"Over 6 bars: price {p6:+.2f}% ({p_state.lower()}), spot delta share {ds6:+.2f}% "
-            f"({c_state.lower().replace('_', ' ')}), Coin-OI {oi6:+.2f}% ({o_state.lower()}), "
-            f"funding avg {f3:+.4f}% ({f_state.lower().replace('_', ' ')}).{ov_note}"
+            f"({c_state.lower().replace('_', ' ')}{vol_note}), Coin-OI {oi6:+.2f}% ({o_state.lower()}), "
+            f"funding avg {f3:+.4f}% ({f_state.lower().replace('_', ' ')}).{ov_note}{trap_note}"
         )
         if regime_id == "HEALTHY_SPOT_RALLY":
             watch = "Watch for spot delta share dropping below 0% or OI surging above +3% with high funding."
         elif regime_id == "FRAGILE_PERP_PUMP":
             watch = "Only trust upside if spot delta share turns decisively positive (>= +2%) while funding cools."
+        elif regime_id == "SHORT_COVERING_TRAP":
+            watch = "Wait for spot delta share to turn >= +2%, volume to rebuild, and Coin-OI to stabilize before chasing."
+        elif regime_id == "BEAR_TRAP_WATCH":
+            watch = "Watch for selling pressure to stall and price to stop making lower lows while spot delta stays positive."
         elif regime_id == "PASSIVE_ABSORPTION":
             watch = "Watch for price closing below support (invalidates absorption) or spot CVD flipping positive."
         elif regime_id == "QUIET_DISTRIBUTION":

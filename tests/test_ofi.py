@@ -161,12 +161,51 @@ class TestMatrixClassifier(unittest.TestCase):
             ("QUIET_DISTRIBUTION", _ok_spot(0.1, -3.0), _ok_oi(2.8), _ok_funding(0.032), _ok_gex("POSITIVE_GEX")),
             ("AGGRESSIVE_SHORT_PRESS", _ok_spot(-2.5, -4.5), _ok_oi(2.8), _ok_funding(-0.010), _ok_gex("NEGATIVE_GEX")),
             ("LIQUIDATION_RESET", _ok_spot(-6.0, 1.0), _ok_oi(-7.5), _ok_funding(-0.030), _ok_gex("NEGATIVE_GEX")),
+            # Exact Part A / Part B Short Squeeze Trap (Price up, OI down, Spot CVD down, Funding neutral)
+            ("SHORT_COVERING_TRAP", _ok_spot(1.64, -2.5), _ok_oi(-2.1), _ok_funding(0.005), _ok_gex("NEGATIVE_GEX")),
+            # Bear Trap Watch (Price down, OI down, Spot CVD rising)
+            ("BEAR_TRAP_WATCH", _ok_spot(-2.0, 3.5), _ok_oi(-2.2), _ok_funding(0.002), _ok_gex("NEGATIVE_GEX")),
         ]
         for expected_id, spot, oi, fund, gex in cases:
             with self.subTest(expected=expected_id):
                 out = classify_snapshot(spot, oi, fund, gex, liq)
                 self.assertEqual(out["regime_id"], expected_id, msg=f"Got {out}")
                 self.assertEqual(out["confidence"], "HIGH")
+
+    def test_trap_and_volume_exhaustion_flags(self) -> None:
+        liq = build_liq_dial(None, None, 47000.0)
+        s_trap = _ok_spot(1.64, -2.5)
+        s_trap["vol_6bar_chg_pct"] = -22.5
+        out = classify_snapshot(s_trap, _ok_oi(-2.1), _ok_funding(0.005), _ok_gex("NEGATIVE_GEX"), liq)
+        ids = [t["id"] for t in out["trap_flags"]]
+        self.assertIn("BULL_TRAP_SHORT_COVERING", ids)
+        self.assertIn("VOLUME_EXHAUSTION_UP", ids)
+        self.assertEqual(out["bottom_line"]["stance"], "TRAP WARNING — DO NOT CHASE")
+
+        # Bear trap flag
+        out_bt = classify_snapshot(_ok_spot(-1.8, 3.0), _ok_oi(-2.0), _ok_funding(0.001), _ok_gex("POSITIVE_GEX"), liq)
+        self.assertIn("BEAR_TRAP_RISK", [t["id"] for t in out_bt["trap_flags"]])
+        self.assertEqual(out_bt["bottom_line"]["stance"], "BEAR TRAP WATCH — SPOT BUYING")
+
+        # Liquidation reset retains precedence over Bear Trap Watch when plunging + collapsing OI + neg funding
+        out_lr = classify_snapshot(_ok_spot(-6.0, 3.0), _ok_oi(-7.0), _ok_funding(-0.025), _ok_gex("NEGATIVE_GEX"), liq)
+        self.assertEqual(out_lr["regime_id"], "LIQUIDATION_RESET")
+
+        # Volume exhaustion helper in compute_spot_dial
+        step_ms = 4 * 3600 * 1000
+        t0 = 1797500000000
+        raw = [
+            # First 6 bars: 200 BTC each
+            [t0 + i * step_ms, "46000", "46500", "45900", "46200", "200.0", t0 + (i + 1) * step_ms - 1, "9240000.0", 500, "100.0", "4620000.0", "0"]
+            for i in range(6)
+        ] + [
+            # Last 6 bars: 100 BTC each (-50% volume exhaustion)
+            [t0 + (i + 6) * step_ms, "46200", "47000", "46100", "46900", "100.0", t0 + (i + 7) * step_ms - 1, "4690000.0", 300, "48.0", "2251200.0", "0"]
+            for i in range(6)
+        ]
+        bars = parse_binance_klines(raw, "4h", t0 + 15 * step_ms)
+        spot_v = compute_spot_dial(bars, 46900.0, 1.0, "4h", binance_live_price=46900.0)
+        self.assertAlmostEqual(spot_v["vol_6bar_chg_pct"], -50.0, places=2)
 
     def test_all_four_overrides(self) -> None:
         liq = build_liq_dial(None, None, 47000.0)

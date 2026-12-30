@@ -491,11 +491,13 @@ def render_index_html(payload: dict[str, Any]) -> str:
     }} else {{
       if (pState === "PLUNGING" && ["FLAT","RISING"].includes(cState) && oState === "COLLAPSING" && ["DEEP_NEGATIVE","NEGATIVE"].includes(fState)) regimeId = "LIQUIDATION_RESET";
       else if (pState === "RISING" && ["FLAT","SELLING","HEAVY_SELLING"].includes(cState) && (["SURGING","RISING"].includes(oState) || fState === "HIGH_POSITIVE")) regimeId = "FRAGILE_PERP_PUMP";
+      else if (pState === "RISING" && ["FLAT","SELLING","HEAVY_SELLING"].includes(cState) && ["FALLING","COLLAPSING"].includes(oState)) regimeId = "SHORT_COVERING_TRAP";
       else if (pState === "RISING" && cState === "RISING" && ["FALLING","COLLAPSING"].includes(oState) && ["NEGATIVE","DEEP_NEGATIVE"].includes(fState)) regimeId = "SPOT_BACKED_SQUEEZE";
       else if (pState === "RISING" && cState === "RISING" && ["MODEST","FALLING"].includes(oState) && ["NEUTRAL","NEGATIVE"].includes(fState)) regimeId = "HEALTHY_SPOT_RALLY";
       else if (pState === "SIDEWAYS" && ["HEAVY_SELLING","SELLING"].includes(cState) && ["RISING","SURGING"].includes(oState) && ["NEGATIVE","DEEP_NEGATIVE"].includes(fState)) regimeId = "PASSIVE_ABSORPTION";
       else if (pState === "SIDEWAYS" && ["SELLING","HEAVY_SELLING"].includes(cState) && ["RISING","SURGING"].includes(oState) && fState === "HIGH_POSITIVE") regimeId = "QUIET_DISTRIBUTION";
       else if (["FALLING","PLUNGING"].includes(pState) && ["SELLING","HEAVY_SELLING"].includes(cState) && ["RISING","SURGING"].includes(oState) && ["NEGATIVE","DEEP_NEGATIVE"].includes(fState)) regimeId = "AGGRESSIVE_SHORT_PRESS";
+      else if (["FALLING","PLUNGING"].includes(pState) && cState === "RISING" && ["FALLING","COLLAPSING"].includes(oState)) regimeId = "BEAR_TRAP_WATCH";
 
       const m = MATRIX_ROWS.find((r) => r.id === regimeId);
       if (m) {{ regimeName = m.name; regimeTone = m.tone; bias = m.read; }}
@@ -513,6 +515,18 @@ def render_index_html(payload: dict[str, Any]) -> str:
     }}
     if (gOk && gState === "POSITIVE_GEX") {{
       overrides.push({{ id:"OVERRIDE_4_GEX_GOVERNS_TIMING", title:"Override 4 — GEX Governs Timing", detail:"Estimated Positive Net GEX favors pinning/chop near high-gamma strikes until expiry or Gamma Flip breaks." }});
+    }}
+
+    const trapFlags = [];
+    if (pOk && oOk && pState === "RISING" && ["FALLING","COLLAPSING"].includes(oState) && ["FLAT","SELLING","HEAVY_SELLING"].includes(cState)) {{
+      trapFlags.push({{ id:"BULL_TRAP_SHORT_COVERING", title:"Bull Trap Risk (Short Covering)", detail:"Price rose while Coin-OI fell and spot CVD stayed flat/negative. Forced buyers can start a rally; willing spot buyers must sustain it." }});
+    }}
+    if (pOk && oOk && ["FALLING","PLUNGING"].includes(pState) && ["FALLING","COLLAPSING"].includes(oState) && cState === "RISING") {{
+      trapFlags.push({{ id:"BEAR_TRAP_RISK", title:"Bear Trap Watch (Spot Buying Into Flush)", detail:"Price fell while Coin-OI dropped and spot CVD turned positive. Watch for sellers exhausting before panicking out." }});
+    }}
+    const volChg6 = pOk && spot.vol_6bar_chg_pct !== null && spot.vol_6bar_chg_pct !== undefined ? spot.vol_6bar_chg_pct : null;
+    if (pOk && pState === "RISING" && volChg6 !== null && volChg6 <= RULES.vol_exhaustion_pct) {{
+      trapFlags.push({{ id:"VOLUME_EXHAUSTION_UP", title:`Volume Exhaustion (${{fmtNum(volChg6,1,true)}}%)`, detail:`Price rose over 6 bars while spot volume dropped ${{fmtNum(volChg6,1,true)}}% vs. the prior 6 bars.` }});
     }}
 
     const q1 = !pOk ? {{ q:"1. Is Spot confirming or fighting this candle?", status:"MISSING", answer:"Spot CVD unavailable." }}
@@ -543,6 +557,8 @@ def render_index_html(payload: dict[str, Any]) -> str:
       INSUFFICIENT_DATA: ["CHECK DATA FIRST", "warn"],
       HEALTHY_SPOT_RALLY: ["HOLD / BID SHALLOW DIPS", "bull"],
       FRAGILE_PERP_PUMP: ["DO NOT CHASE — CAUTION", "warn"],
+      SHORT_COVERING_TRAP: ["TRAP WARNING — DO NOT CHASE", "warn"],
+      BEAR_TRAP_WATCH: ["BEAR TRAP WATCH — SPOT BUYING", "info"],
       SPOT_BACKED_SQUEEZE: ["CONSTRUCTIVE — WAIT RETEST", "bull"],
       PASSIVE_ABSORPTION: ["WATCH SUPPORT — COILED UP", "bull"],
       QUIET_DISTRIBUTION: ["DEFENSIVE — TIGHTEN TARGETS", "bear"],
@@ -556,10 +572,14 @@ def render_index_html(payload: dict[str, Any]) -> str:
       blWhy = `Core data missing (${{missingCore.join(", ")}}). Do not act on an incomplete read.`;
       blWatch = "Wait for the missing feed(s) to recover on the next refresh.";
     }} else {{
+      const volNote = volChg6 !== null ? `, spot vol ${{fmtNum(volChg6,1,true)}}% vs prior 6b` : "";
       const ovNote = overrides.length ? ` ${{overrides[0].title}} is active.` : "";
-      blWhy = `Over 6 bars: price ${{fmtNum(spot.price_6bar_pct,2,true)}}% (${{pState.toLowerCase()}}), spot delta share ${{fmtNum(spot.delta_share_6bar_pct,2,true)}}% (${{cState.toLowerCase().replace(/_/g," ")}}), Coin-OI ${{fmtNum(oi.oi_6bar_chg_pct,2,true)}}% (${{oState.toLowerCase()}}), funding avg ${{fmtNum(funding.avg3_rate_pct_8h,4,true)}}% (${{fState.toLowerCase().replace(/_/g," ")}}).${{ovNote}}`;
+      const trapNote = trapFlags.length ? ` Flags: ${{trapFlags.map((t)=>t.title).join("; ")}}.` : "";
+      blWhy = `Over 6 bars: price ${{fmtNum(spot.price_6bar_pct,2,true)}}% (${{pState.toLowerCase()}}), spot delta share ${{fmtNum(spot.delta_share_6bar_pct,2,true)}}% (${{cState.toLowerCase().replace(/_/g," ")}}${{volNote}}), Coin-OI ${{fmtNum(oi.oi_6bar_chg_pct,2,true)}}% (${{oState.toLowerCase()}}), funding avg ${{fmtNum(funding.avg3_rate_pct_8h,4,true)}}% (${{fState.toLowerCase().replace(/_/g," ")}}).${{ovNote}}${{trapNote}}`;
       blWatch = regimeId === "HEALTHY_SPOT_RALLY" ? "Watch for spot delta share dropping below 0% or OI surging above +3% with high funding."
         : regimeId === "FRAGILE_PERP_PUMP" ? "Only trust upside if spot delta share turns decisively positive (>= +2%) while funding cools."
+        : regimeId === "SHORT_COVERING_TRAP" ? "Wait for spot delta share to turn >= +2%, volume to rebuild, and Coin-OI to stabilize before chasing."
+        : regimeId === "BEAR_TRAP_WATCH" ? "Watch for selling pressure to stall and price to stop making lower lows while spot delta stays positive."
         : regimeId === "PASSIVE_ABSORPTION" ? "Watch for price closing below support (invalidates absorption) or spot CVD flipping positive."
         : regimeId === "QUIET_DISTRIBUTION" ? "Breakdown risk stays elevated until spot selling stops and high positive funding resets."
         : regimeId === "AGGRESSIVE_SHORT_PRESS" ? "Wait for OI to stop rising / flush or for heavy selling to stall sideways before bidding."
@@ -576,7 +596,7 @@ def render_index_html(payload: dict[str, Any]) -> str:
       regime_id: regimeId, regime_name: regimeName, regime_tone: regimeTone,
       operational_bias: bias, confidence, missing_core: missingCore, missing_optional: missingOpt,
       states: {{ price: pState, spot_cvd: cState, coin_oi: oState, funding: fState, net_gex: gState }},
-      overrides, sanity_check: [q1, q2, q3, q4],
+      overrides, trap_flags: trapFlags, sanity_check: [q1, q2, q3, q4],
       bottom_line: {{ stance: blStance, tone: blTone, why: blWhy, execution: blExec, watch_next: blWatch }}
     }};
   }}
@@ -720,9 +740,10 @@ def render_index_html(payload: dict[str, Any]) -> str:
       staleEl.style.display = "none";
     }}
 
-    $("hero-overrides").innerHTML = cls.overrides.map((o) =>
-      `<div class="override-item"><strong>${{esc(o.title)}}:</strong> ${{esc(o.detail)}}</div>`
-    ).join("");
+    $("hero-overrides").innerHTML = [
+      ...cls.overrides.map((o) => `<div class="override-item"><strong>${{esc(o.title)}}:</strong> ${{esc(o.detail)}}</div>`),
+      ...(cls.trap_flags || []).map((t) => `<div class="override-item" style="border-color:rgba(239,68,68,.45);background:rgba(239,68,68,.12);color:#fecaca;"><strong>⚠ ${{esc(t.title)}}:</strong> ${{esc(t.detail)}}</div>`),
+    ].join("");
 
     const barTxt = barCloseMs ? `${{spot.last_bar_close.utc}} | ${{spot.last_bar_close.sgt}}` : "MISSING";
     const runTxt = state.meta && state.meta.generated_at ? `${{state.meta.generated_at.utc}} | ${{state.meta.generated_at.sgt}}` : "MISSING";
@@ -869,6 +890,7 @@ def render_index_html(payload: dict[str, Any]) -> str:
 
     // Tap-to-copy summary
     const ovTxt = cls.overrides.length ? cls.overrides.map((o) => o.title).join("; ") : "None";
+    const trapTxt = (cls.trap_flags && cls.trap_flags.length) ? cls.trap_flags.map((t) => t.title).join("; ") : "None";
     const copyTxt = [
       `BTC Order Flow Intelligence (OFI) · ${{getPackLabel()}} · ${{activeTf.toUpperCase()}} Five-Dial Check`,
       `Built: ${{runTxt}}`,
@@ -880,6 +902,7 @@ def render_index_html(payload: dict[str, Any]) -> str:
       `Execution: ${{bl.execution}}`,
       `Watch Next: ${{bl.watch_next}}`,
       `Overrides: ${{ovTxt}}`,
+      `Trap Flags: ${{trapTxt}}`,
       `1. Spot CVD (6b): ${{spot.status === "OK" ? fmtNum(spot.cvd_6bar_btc,1,true)+" BTC ("+fmtNum(spot.delta_share_6bar_pct,2,true)+"% share)" : "MISSING"}} | CB Prem FX-adj: ${{spot.coinbase_premium_fx_adj_pct !== null && spot.coinbase_premium_fx_adj_pct !== undefined ? fmtNum(spot.coinbase_premium_fx_adj_pct,3,true)+"%" : "MISSING"}}`,
       `2. Coin-OI (BTC): ${{oi.status === "OK" ? fmtNum(oi.oi_btc,0)+" BTC (1b "+fmtNum(oi.oi_1bar_chg_pct,2,true)+"% | 6b "+fmtNum(oi.oi_6bar_chg_pct,2,true)+"%)" : "MISSING"}}`,
       `3. Funding (8h): ${{fund.status === "OK" ? fmtNum(fund.latest_rate_pct_8h,4,true)+"% (3p avg "+fmtNum(fund.avg3_rate_pct_8h,4,true)+"%)" : "MISSING"}}`,
@@ -1020,7 +1043,10 @@ def render_index_html(payload: dict[str, Any]) -> str:
           }});
           if (bars.length >= 7) {{
             const last = bars[bars.length-1], prev = bars[bars.length-2], w6 = bars.slice(-6), w12 = bars.slice(-12);
+            const prev6 = bars.length >= 12 ? bars.slice(-12, -6) : [];
             const vol6 = w6.reduce((a,b)=>a+b.vol_btc,0), cvd6 = w6.reduce((a,b)=>a+b.delta_btc,0);
+            const volPrev6 = prev6.length ? prev6.reduce((a,b)=>a+b.vol_btc,0) : null;
+            const vol6ChgPct = (volPrev6 !== null && volPrev6 > 0) ? (vol6 / volPrev6 - 1) * 100 : null;
             const p1 = (last.close / prev.close - 1) * 100, p6 = (w6[w6.length-1].close / w6[0].open - 1) * 100;
             let cum = 0;
             const spark = w12.map((b) => {{ cum += b.delta_btc; return {{ end_ms: b.end_ms, cum_delta_btc: cum }}; }});
@@ -1032,6 +1058,7 @@ def render_index_html(payload: dict[str, Any]) -> str:
               status: "OK", source: "data-api.binance.vision (live)",
               last_bar_close: fmtDual(last.end_ms),
               price_close: last.close, price_1bar_pct: p1, price_6bar_pct: p6,
+              vol_6bar_btc: vol6, vol_prev6_btc: volPrev6, vol_6bar_chg_pct: vol6ChgPct,
               cvd_6bar_btc: cvd6, delta_share_6bar_pct: vol6 > 0 ? (cvd6 / vol6) * 100 : null,
               divergence_6bar: div,
               coinbase_premium_raw_pct: cbRawPct,
