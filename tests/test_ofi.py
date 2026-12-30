@@ -174,17 +174,29 @@ class TestMatrixClassifier(unittest.TestCase):
 
     def test_trap_and_volume_exhaustion_flags(self) -> None:
         liq = build_liq_dial(None, None, 47000.0)
+        # Borderline drift (+0.801% / -1.665% / -1.00%): must stay calmly in MIXED_TRANSITIONAL (zero false alarm!)
+        out_noise = classify_snapshot(_ok_spot(0.801, -1.0), _ok_oi(-1.665), _ok_funding(0.005), _ok_gex("POSITIVE_GEX"), liq)
+        self.assertEqual(out_noise["regime_id"], "MIXED_TRANSITIONAL")
+        self.assertEqual(out_noise["trap_flags"], [])
+
+        # Moderate trap (+1.64% / -2.1% / FLAT): WATCH severity
+        out_watch = classify_snapshot(_ok_spot(1.64, -1.0), _ok_oi(-2.1), _ok_funding(0.005), _ok_gex("NEGATIVE_GEX"), liq)
+        self.assertEqual(out_watch["regime_id"], "SHORT_COVERING_TRAP")
+        self.assertEqual(out_watch["trap_flags"][0]["severity"], "WATCH")
+
+        # Strong trap (+1.64% / -2.1% / SELLING -2.5% + volume drop): HIGH severity
         s_trap = _ok_spot(1.64, -2.5)
         s_trap["vol_6bar_chg_pct"] = -22.5
         out = classify_snapshot(s_trap, _ok_oi(-2.1), _ok_funding(0.005), _ok_gex("NEGATIVE_GEX"), liq)
-        ids = [t["id"] for t in out["trap_flags"]]
-        self.assertIn("BULL_TRAP_SHORT_COVERING", ids)
-        self.assertIn("VOLUME_EXHAUSTION_UP", ids)
+        flags = {t["id"]: t["severity"] for t in out["trap_flags"]}
+        self.assertEqual(flags["BULL_TRAP_SHORT_COVERING"], "HIGH")
+        self.assertEqual(flags["VOLUME_EXHAUSTION_UP"], "WATCH")
         self.assertEqual(out["bottom_line"]["stance"], "TRAP WARNING — DO NOT CHASE")
 
-        # Bear trap flag
-        out_bt = classify_snapshot(_ok_spot(-1.8, 3.0), _ok_oi(-2.0), _ok_funding(0.001), _ok_gex("POSITIVE_GEX"), liq)
-        self.assertIn("BEAR_TRAP_RISK", [t["id"] for t in out_bt["trap_flags"]])
+        # Bear trap flag (moderate -> WATCH)
+        out_bt = classify_snapshot(_ok_spot(-1.8, 3.0), _ok_oi(-2.2), _ok_funding(0.001), _ok_gex("POSITIVE_GEX"), liq)
+        self.assertEqual(out_bt["trap_flags"][0]["id"], "BEAR_TRAP_RISK")
+        self.assertEqual(out_bt["trap_flags"][0]["severity"], "WATCH")
         self.assertEqual(out_bt["bottom_line"]["stance"], "BEAR TRAP WATCH — SPOT BUYING")
 
         # Liquidation reset retains precedence over Bear Trap Watch when plunging + collapsing OI + neg funding

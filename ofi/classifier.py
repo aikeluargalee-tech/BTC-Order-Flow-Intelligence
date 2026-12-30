@@ -8,7 +8,7 @@ from __future__ import annotations
 from typing import Any
 
 RULES: dict[str, Any] = {
-    "version": "five-dial-rules/1.1",
+    "version": "five-dial-rules/1.2",
     "price_up_pct": 0.8,
     "price_down_pct": -0.8,
     "price_plunge_pct": -4.0,
@@ -23,6 +23,10 @@ RULES: dict[str, Any] = {
     "funding_neg_pct_8h": -0.005,
     "funding_deep_neg_pct_8h": -0.02,
     "vol_exhaustion_pct": -15.0,
+    "trap_price_min_pct": 1.2,
+    "trap_oi_max_pct": -2.0,
+    "trap_high_price_pct": 2.5,
+    "trap_high_oi_pct": -3.5,
 }
 
 MATRIX_ROWS: list[dict[str, str]] = [
@@ -222,6 +226,27 @@ def classify_snapshot(
         "Dials conflict or lack textbook alignment — sit on your hands and wait for a clearer setup."
     )
 
+    p6_raw = spot.get("price_6bar_pct") if p_ok else None
+    oi6_raw = oi.get("oi_6bar_chg_pct") if o_ok else None
+    bull_trap_hit = (
+        p_ok
+        and o_ok
+        and p6_raw is not None
+        and oi6_raw is not None
+        and p6_raw >= RULES["trap_price_min_pct"]
+        and oi6_raw <= RULES["trap_oi_max_pct"]
+        and c_state in ("FLAT", "SELLING", "HEAVY_SELLING")
+    )
+    bear_trap_hit = (
+        p_ok
+        and o_ok
+        and p6_raw is not None
+        and oi6_raw is not None
+        and p6_raw <= -RULES["trap_price_min_pct"]
+        and oi6_raw <= RULES["trap_oi_max_pct"]
+        and c_state == "RISING"
+    )
+
     if not p_ok or not o_ok or not f_ok:
         regime_id = "INSUFFICIENT_DATA"
         regime_name = "Insufficient Core Data"
@@ -245,12 +270,8 @@ def classify_snapshot(
             and (o_state in ("SURGING", "RISING") or f_state == "HIGH_POSITIVE")
         ):
             regime_id = "FRAGILE_PERP_PUMP"
-        # 2b. Short-Covering Trap (Bull Trap Risk: Price up, OI down, Spot flat/down)
-        elif (
-            p_state == "RISING"
-            and c_state in ("FLAT", "SELLING", "HEAVY_SELLING")
-            and o_state in ("FALLING", "COLLAPSING")
-        ):
+        # 2b. Short-Covering Trap (tightened: Price >= +1.2%, OI <= -2.0%, Spot flat/down)
+        elif bull_trap_hit:
             regime_id = "SHORT_COVERING_TRAP"
         # 3. Spot-Backed Squeeze
         elif (
@@ -292,12 +313,8 @@ def classify_snapshot(
             and f_state in ("NEGATIVE", "DEEP_NEGATIVE")
         ):
             regime_id = "AGGRESSIVE_SHORT_PRESS"
-        # 8. Bear Trap Watch (Price down, OI down, Spot buying)
-        elif (
-            p_state in ("FALLING", "PLUNGING")
-            and c_state == "RISING"
-            and o_state in ("FALLING", "COLLAPSING")
-        ):
+        # 8. Bear Trap Watch (tightened: Price <= -1.2%, OI <= -2.0%, Spot rising)
+        elif bear_trap_hit:
             regime_id = "BEAR_TRAP_WATCH"
 
         if regime_id in MATRIX_BY_ID:
@@ -360,30 +377,48 @@ def classify_snapshot(
             }
         )
 
-    # Explicit Trap & Exhaustion Flags (independent of primary Matrix row)
+    # Explicit Trap & Exhaustion Flags (tightened thresholds + WATCH / HIGH severity)
     trap_flags: list[dict[str, str]] = []
-    if p_ok and o_ok and p_state == "RISING" and o_state in ("FALLING", "COLLAPSING") and c_state in ("FLAT", "SELLING", "HEAVY_SELLING"):
+    if bull_trap_hit:
+        sev = (
+            "HIGH"
+            if (
+                p6_raw >= RULES["trap_high_price_pct"]
+                or oi6_raw <= RULES["trap_high_oi_pct"]
+                or c_state in ("SELLING", "HEAVY_SELLING")
+            )
+            else "WATCH"
+        )
         trap_flags.append(
             {
                 "id": "BULL_TRAP_SHORT_COVERING",
-                "title": "Bull Trap Risk (Short Covering)",
-                "detail": "Price rose while Coin-OI fell and spot CVD stayed flat/negative. Forced buyers can start a rally; willing spot buyers must sustain it.",
+                "severity": sev,
+                "title": f"Bull Trap Risk · {sev} (Short Covering)",
+                "detail": "Price rose >= +1.2% while Coin-OI fell <= -2.0% and spot CVD stayed flat/negative. Forced buyers can start a rally; willing spot buyers must sustain it.",
             }
         )
-    if p_ok and o_ok and p_state in ("FALLING", "PLUNGING") and o_state in ("FALLING", "COLLAPSING") and c_state == "RISING":
+    if bear_trap_hit:
+        sev = (
+            "HIGH"
+            if (p6_raw <= -RULES["trap_high_price_pct"] or oi6_raw <= RULES["trap_high_oi_pct"])
+            else "WATCH"
+        )
         trap_flags.append(
             {
                 "id": "BEAR_TRAP_RISK",
-                "title": "Bear Trap Watch (Spot Buying Into Flush)",
-                "detail": "Price fell while Coin-OI dropped and spot CVD turned positive. Watch for sellers exhausting before panicking out.",
+                "severity": sev,
+                "title": f"Bear Trap Watch · {sev} (Spot Buying Into Flush)",
+                "detail": "Price fell <= -1.2% while Coin-OI dropped <= -2.0% and spot CVD turned positive. Watch for sellers exhausting before panicking out.",
             }
         )
     vol_chg_6 = spot.get("vol_6bar_chg_pct") if p_ok else None
     if p_ok and p_state == "RISING" and vol_chg_6 is not None and vol_chg_6 <= RULES["vol_exhaustion_pct"]:
+        sev = "HIGH" if vol_chg_6 <= -30.0 else "WATCH"
         trap_flags.append(
             {
                 "id": "VOLUME_EXHAUSTION_UP",
-                "title": f"Volume Exhaustion ({vol_chg_6:+.1f}%)",
+                "severity": sev,
+                "title": f"Volume Exhaustion · {sev} ({vol_chg_6:+.1f}%)",
                 "detail": f"Price rose over 6 bars while spot volume dropped {vol_chg_6:+.1f}% vs. the prior 6 bars.",
             }
         )

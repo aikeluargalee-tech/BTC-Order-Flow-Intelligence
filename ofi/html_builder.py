@@ -485,19 +485,24 @@ def render_index_html(payload: dict[str, Any]) -> str:
     let regimeId = "MIXED_TRANSITIONAL", regimeName = "Mixed / Transitional", regimeTone = "neutral";
     let bias = "Dials conflict or lack textbook alignment — sit on your hands and wait for a clearer setup.";
 
+    const p6Raw = (pOk && spot.price_6bar_pct !== null && spot.price_6bar_pct !== undefined) ? spot.price_6bar_pct : null;
+    const oi6Raw = (oOk && oi.oi_6bar_chg_pct !== null && oi.oi_6bar_chg_pct !== undefined) ? oi.oi_6bar_chg_pct : null;
+    const bullTrapHit = pOk && oOk && p6Raw !== null && oi6Raw !== null && p6Raw >= RULES.trap_price_min_pct && oi6Raw <= RULES.trap_oi_max_pct && ["FLAT","SELLING","HEAVY_SELLING"].includes(cState);
+    const bearTrapHit = pOk && oOk && p6Raw !== null && oi6Raw !== null && p6Raw <= -RULES.trap_price_min_pct && oi6Raw <= RULES.trap_oi_max_pct && cState === "RISING";
+
     if (!pOk || !oOk || !fOk) {{
       regimeId = "INSUFFICIENT_DATA"; regimeName = "Insufficient Core Data"; regimeTone = "warn";
       bias = `Missing core feed(s): ${{missingCore.join(", ")}}. Verdict withheld (zero fabrication).`;
     }} else {{
       if (pState === "PLUNGING" && ["FLAT","RISING"].includes(cState) && oState === "COLLAPSING" && ["DEEP_NEGATIVE","NEGATIVE"].includes(fState)) regimeId = "LIQUIDATION_RESET";
       else if (pState === "RISING" && ["FLAT","SELLING","HEAVY_SELLING"].includes(cState) && (["SURGING","RISING"].includes(oState) || fState === "HIGH_POSITIVE")) regimeId = "FRAGILE_PERP_PUMP";
-      else if (pState === "RISING" && ["FLAT","SELLING","HEAVY_SELLING"].includes(cState) && ["FALLING","COLLAPSING"].includes(oState)) regimeId = "SHORT_COVERING_TRAP";
+      else if (bullTrapHit) regimeId = "SHORT_COVERING_TRAP";
       else if (pState === "RISING" && cState === "RISING" && ["FALLING","COLLAPSING"].includes(oState) && ["NEGATIVE","DEEP_NEGATIVE"].includes(fState)) regimeId = "SPOT_BACKED_SQUEEZE";
       else if (pState === "RISING" && cState === "RISING" && ["MODEST","FALLING"].includes(oState) && ["NEUTRAL","NEGATIVE"].includes(fState)) regimeId = "HEALTHY_SPOT_RALLY";
       else if (pState === "SIDEWAYS" && ["HEAVY_SELLING","SELLING"].includes(cState) && ["RISING","SURGING"].includes(oState) && ["NEGATIVE","DEEP_NEGATIVE"].includes(fState)) regimeId = "PASSIVE_ABSORPTION";
       else if (pState === "SIDEWAYS" && ["SELLING","HEAVY_SELLING"].includes(cState) && ["RISING","SURGING"].includes(oState) && fState === "HIGH_POSITIVE") regimeId = "QUIET_DISTRIBUTION";
       else if (["FALLING","PLUNGING"].includes(pState) && ["SELLING","HEAVY_SELLING"].includes(cState) && ["RISING","SURGING"].includes(oState) && ["NEGATIVE","DEEP_NEGATIVE"].includes(fState)) regimeId = "AGGRESSIVE_SHORT_PRESS";
-      else if (["FALLING","PLUNGING"].includes(pState) && cState === "RISING" && ["FALLING","COLLAPSING"].includes(oState)) regimeId = "BEAR_TRAP_WATCH";
+      else if (bearTrapHit) regimeId = "BEAR_TRAP_WATCH";
 
       const m = MATRIX_ROWS.find((r) => r.id === regimeId);
       if (m) {{ regimeName = m.name; regimeTone = m.tone; bias = m.read; }}
@@ -518,15 +523,18 @@ def render_index_html(payload: dict[str, Any]) -> str:
     }}
 
     const trapFlags = [];
-    if (pOk && oOk && pState === "RISING" && ["FALLING","COLLAPSING"].includes(oState) && ["FLAT","SELLING","HEAVY_SELLING"].includes(cState)) {{
-      trapFlags.push({{ id:"BULL_TRAP_SHORT_COVERING", title:"Bull Trap Risk (Short Covering)", detail:"Price rose while Coin-OI fell and spot CVD stayed flat/negative. Forced buyers can start a rally; willing spot buyers must sustain it." }});
+    if (bullTrapHit) {{
+      const sev = (p6Raw >= RULES.trap_high_price_pct || oi6Raw <= RULES.trap_high_oi_pct || ["SELLING","HEAVY_SELLING"].includes(cState)) ? "HIGH" : "WATCH";
+      trapFlags.push({{ id:"BULL_TRAP_SHORT_COVERING", severity:sev, title:`Bull Trap Risk · ${{sev}} (Short Covering)`, detail:"Price rose >= +1.2% while Coin-OI fell <= -2.0% and spot CVD stayed flat/negative. Forced buyers can start a rally; willing spot buyers must sustain it." }});
     }}
-    if (pOk && oOk && ["FALLING","PLUNGING"].includes(pState) && ["FALLING","COLLAPSING"].includes(oState) && cState === "RISING") {{
-      trapFlags.push({{ id:"BEAR_TRAP_RISK", title:"Bear Trap Watch (Spot Buying Into Flush)", detail:"Price fell while Coin-OI dropped and spot CVD turned positive. Watch for sellers exhausting before panicking out." }});
+    if (bearTrapHit) {{
+      const sev = (p6Raw <= -RULES.trap_high_price_pct || oi6Raw <= RULES.trap_high_oi_pct) ? "HIGH" : "WATCH";
+      trapFlags.push({{ id:"BEAR_TRAP_RISK", severity:sev, title:`Bear Trap Watch · ${{sev}} (Spot Buying Into Flush)`, detail:"Price fell <= -1.2% while Coin-OI dropped <= -2.0% and spot CVD turned positive. Watch for sellers exhausting before panicking out." }});
     }}
     const volChg6 = pOk && spot.vol_6bar_chg_pct !== null && spot.vol_6bar_chg_pct !== undefined ? spot.vol_6bar_chg_pct : null;
     if (pOk && pState === "RISING" && volChg6 !== null && volChg6 <= RULES.vol_exhaustion_pct) {{
-      trapFlags.push({{ id:"VOLUME_EXHAUSTION_UP", title:`Volume Exhaustion (${{fmtNum(volChg6,1,true)}}%)`, detail:`Price rose over 6 bars while spot volume dropped ${{fmtNum(volChg6,1,true)}}% vs. the prior 6 bars.` }});
+      const sev = volChg6 <= -30.0 ? "HIGH" : "WATCH";
+      trapFlags.push({{ id:"VOLUME_EXHAUSTION_UP", severity:sev, title:`Volume Exhaustion · ${{sev}} (${{fmtNum(volChg6,1,true)}}%)`, detail:`Price rose over 6 bars while spot volume dropped ${{fmtNum(volChg6,1,true)}}% vs. the prior 6 bars.` }});
     }}
 
     const q1 = !pOk ? {{ q:"1. Is Spot confirming or fighting this candle?", status:"MISSING", answer:"Spot CVD unavailable." }}
@@ -742,7 +750,13 @@ def render_index_html(payload: dict[str, Any]) -> str:
 
     $("hero-overrides").innerHTML = [
       ...cls.overrides.map((o) => `<div class="override-item"><strong>${{esc(o.title)}}:</strong> ${{esc(o.detail)}}</div>`),
-      ...(cls.trap_flags || []).map((t) => `<div class="override-item" style="border-color:rgba(239,68,68,.45);background:rgba(239,68,68,.12);color:#fecaca;"><strong>⚠ ${{esc(t.title)}}:</strong> ${{esc(t.detail)}}</div>`),
+      ...(cls.trap_flags || []).map((t) => {{
+        const isHigh = t.severity === "HIGH";
+        const st = isHigh
+          ? "border-color:rgba(239,68,68,.5);background:rgba(239,68,68,.13);color:#fecaca;"
+          : "border-color:rgba(245,158,11,.45);background:rgba(245,158,11,.12);color:#fde68a;";
+        return `<div class="override-item" style="${{st}}"><strong>${{isHigh ? "🔴" : "🟡"}} ${{esc(t.title)}}:</strong> ${{esc(t.detail)}}</div>`;
+      }}),
     ].join("");
 
     const barTxt = barCloseMs ? `${{spot.last_bar_close.utc}} | ${{spot.last_bar_close.sgt}}` : "MISSING";
